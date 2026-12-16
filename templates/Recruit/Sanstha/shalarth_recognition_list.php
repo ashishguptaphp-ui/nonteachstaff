@@ -1218,12 +1218,12 @@
                       
                           <div class="row mt-3">
                             <div class="col-md-2 mt-2">
-                                <label for="IndividualorderFile" class="form-label marathi-label required-field">
+                                <label for="individualOrderFile" class="form-label marathi-label required-field">
                                   आदेश
                                 </label>                                    
                             </div>     
                             <div class="col-md-3">
-                                <input type="file" id="IndividualorderFile" name="IndividualorderFile" class="form-control file-upload-check" accept=".pdf" required>      
+                                <input type="file" id="individualOrderFile" name="individualOrderFile" class="form-control file-upload-check" accept=".pdf" required>
                             </div>
 
                             <div class="col-md-1 mt-1">

@@ -33,6 +33,7 @@ class StaffOnboardingAppointment extends Entity
         'matrimonial_status' => true,
         'candidateemail' => true,
         'candidatemobile' => true,
+        'pay_scale' => true,
         'graduate_degree' => true,
         'post_graduate_degree' => true,
         'period' => true,
@@ -53,5 +54,8 @@ class StaffOnboardingAppointment extends Entity
         'sanstha_no'   => true,
         'aadesh_date'  => true,
         'aadesh_no'    => true,
+        'shalarth_status' => true,
+        'individual_order_date' => true,   
+        'individual_order_no' => true,
     ];
 }
