@@ -41,7 +41,7 @@ class RecruitController extends AppController
     }
 
    
-    public function loginDemo()
+    public function login()
     {
         $this->viewBuilder()->setLayout('recruit-pre-login');
         $this->request->allowMethod(['get', 'post']);
@@ -252,7 +252,7 @@ class RecruitController extends AppController
                     $user_id = $user->id;
                     $userOtpsTable = TableRegistry::getTableLocator()->get('UserOtps');
 
-                    $otp = 654321;//random_int(100000, 999999);
+                    $otp = 123456;//random_int(100000, 999999);
                     //$otp = random_int(100000, 999999);
                     $data = $userOtpsTable->newEmptyEntity();
 
@@ -297,7 +297,7 @@ class RecruitController extends AppController
     }
 
     
-    public function login()
+    public function loginDemo()
     {
         $this->viewBuilder()->setLayout('recruit-pre-login');
         $this->request->allowMethod(['get', 'post']);
