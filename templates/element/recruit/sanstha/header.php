@@ -175,6 +175,19 @@ function isActiveMenu($controller, $action, $currentController, $currentAction, 
               ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "Sanstha", "action" => "staffSeniorityList"]); ?>"><i class="fas fa-users me-1"></i> वैयक्तिक मान्यता</a>
           </li>
 
+         <li class="nav-item">
+          <a class="nav-link <?= isActiveMenu(
+              'Sanstha',
+              'shalarthRecognitionList',
+              $currentController,
+              $currentAction,
+              $currentPrefix
+          ) ?>" href="<?= $this->Url->build([
+              'prefix' => 'Recruit',
+              'controller' => 'Sanstha',
+              'action' => 'shalarthRecognitionList'
+          ]); ?>">📊 शालार्थ मान्यता</a>
+        </li>
 
         <li class="nav-item logout-item">
           <a class="nav-link text-warning" href="<?= $this->Url->build(['controller' => 'Recruit', 'action' => 'logout']); ?>">

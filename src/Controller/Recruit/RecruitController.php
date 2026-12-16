@@ -12,6 +12,7 @@ use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Response;
 use App\Service\SmsService;
 use Cake\I18n\FrozenTime;
+
 /**
  * Users Controller
  *
@@ -46,6 +47,7 @@ class RecruitController extends AppController
         $this->viewBuilder()->setLayout('recruit-pre-login');
         $this->request->allowMethod(['get', 'post']);
 
+       
         if ($this->request->is('post')) {
             $username = trim((string)$this->request->getData('username'));
             if ($username === '' || preg_match('/^[A-Za-z0-9._-]{3,50}$/D', $username) !== 1) {
@@ -250,7 +252,7 @@ class RecruitController extends AppController
                 //exit;
                 if($loggedInMobile){
                     $user_id = $user->id;
-                    $userOtpsTable = TableRegistry::getTableLocator()->get('UserOtps');
+                    $userOtpsTable = TableRegistry::getTableLocator()->get('NtrUserOtps');
 
                     $otp = 123456;//random_int(100000, 999999);
                     //$otp = random_int(100000, 999999);
@@ -526,7 +528,7 @@ class RecruitController extends AppController
 
                     
                     $user_id = $user->id;
-                    $userOtpsTable = TableRegistry::getTableLocator()->get('UserOtps');
+                    $userOtpsTable = TableRegistry::getTableLocator()->get('NtrUserOtps');
 
                     //$otp = 123456;//random_int(100000, 999999);
                     $otp = random_int(100000, 999999);
@@ -586,7 +588,7 @@ class RecruitController extends AppController
             for ($i = 1; $i <= 6; $i++) {
                 $otp .= $this->request->getData("otp_$i");
             }
-             $userOtpsTable = TableRegistry::getTableLocator()->get('UserOtps');
+             $userOtpsTable = TableRegistry::getTableLocator()->get('NtrUserOtps');
 
 
 

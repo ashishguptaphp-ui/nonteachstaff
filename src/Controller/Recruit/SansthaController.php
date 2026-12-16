@@ -60,6 +60,7 @@ class SansthaController extends AppController
             'createMissingNonteachingVacantPosts',
             'postSummary',
             'unifiedDataIntegrationSync',
+            'saveShalarthStaffOnboarding',
         ]);
 
         $user = $this->request->getAttribute('identity');
@@ -2014,6 +2015,8 @@ class SansthaController extends AppController
     {
         $this->request->allowMethod(['post', 'ajax']);
         $data = $this->request->getData();
+        $identity = $this->request->getAttribute('identity');
+        $isMinoritySanstha = in_array((string)$identity->Sanstha->minority_sanstha, ['2', '3'], true);
         $post_advertisement_id = $data['post_id'];
         $PostAdvertisementTable = $this->fetchTable('PostAdvertisement');
 
@@ -2090,7 +2093,9 @@ if ($courtorderDate) {
     }
 }
 
-          $resolutionDiv = ' <div class="pdf-field">
+          $resolutionDiv = '';
+          if (!$isMinoritySanstha) {
+              $resolutionDiv = ' <div class="pdf-field">
                         <h3 class="section-title">Roster</h3>
                         <div class="row mt-1">
                             <div class="col-md-3 mt-2">
@@ -2124,6 +2129,7 @@ if ($courtorderDate) {
                         </div>                    
                         <hr/>                        
                     </div> ';
+          }
 
         $courtOrderDiv = '';
         if ($ng2g && !empty($ng2g->court_order)) {
@@ -2237,11 +2243,14 @@ if ($courtorderDate) {
          $html = '';   
          $i = 1;
          foreach($vancancyData as $dataVal){
+            $categoryCell = $isMinoritySanstha
+                ? ''
+                : '<td>'.$dataVal['category'].'</td>';
             $html .= ' <tr> <td>'.$i.'</td>
                                 <td>'.$dataVal['school_name'].'</td>
                                 <td>'.$dataVal['school_udise_code'].' </td>                                    
                                 <td>'.$dataVal['post_name'].'</td>
-                                <td>'.$dataVal['category'].'</td>
+                                '.$categoryCell.'
                                 <td>'.$dataVal['vacant_reason'].'</td>
                                 <td>'.$dataVal['grand_text'].'</td>                              
                             </tr>';
@@ -2483,12 +2492,14 @@ if ($courtorderDate) {
         $identity = $this->request->getAttribute('identity');
         $sansthaCode = (string)$identity->Sanstha->code;
         $sansthaName = (string)$identity->Sanstha->name;
+        $isMinoritySanstha = in_array((int)$identity->Sanstha->minority_sanstha, [2, 3], true);
         $userId = (string)$this->user_id;
        
-        $schoolLevel = strtolower(trim(
-                            (string) ($data['school_level'] ?? '')
-                        ));
-        Log::debug('School Level: ' . $schoolLevel);
+        $schoolLevelInput = $data['school_level'] ?? '';
+        $schoolLevel = is_scalar($schoolLevelInput)
+            ? $this->normalizeAdvertisementSchoolLevel((string)$schoolLevelInput)
+            : null;
+        Log::debug('School Level: ' . ($schoolLevel ?? 'invalid'));
         $submissionKey = strtolower(trim((string)($data['submission_key'] ?? '')));
         $postAdvertisementId = trim((string)($data['post_advertisement_id'] ?? ''));
         $vacancies = $data['vacancies'] ?? null;
@@ -2509,12 +2520,12 @@ if ($courtorderDate) {
         ) {
             return $this->advertisementJsonResponse(['success' => false, 'message' => 'Enter a valid sanctions date and outward number.'], 400);
         }
-        $outward_number = trim($outward_number);
+         
 
         if ($postAdvertisementId === '') {
             return $this->advertisementJsonResponse(['success' => false, 'message' => 'Advertisement ID is required'], 400);
         }
-        if (!in_array($schoolLevel, ['primary', 'secondary', 'higher_secondary'], true)) {
+        if ($schoolLevel === null) {
             return $this->advertisementJsonResponse(['success' => false, 'message' => 'Select a valid school level.'], 400);
         }
         if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $submissionKey)) {
@@ -2541,10 +2552,12 @@ if ($courtorderDate) {
             $category = $vacancy['category'] ?? null;
             $grandInput = $vacancy['grand'] ?? null;
             $vacantReasonInput = $vacancy['vacant_reason'] ?? null;
+            $categoryIsValid = $isMinoritySanstha
+                ? ($category === '' || $category === null)
+                : (is_string($category) && in_array($category, $categories, true));
             if (
                 !$vacancyId ||
-                !is_string($category) ||
-                !in_array($category, $categories, true) ||
+                !$categoryIsValid ||
                 !is_scalar($grandInput) ||
                 !array_key_exists((string)$grandInput, $grandOptions) ||
                 !is_scalar($vacantReasonInput) ||
@@ -2557,7 +2570,7 @@ if ($courtorderDate) {
             $vacancyIds[$vacancyId] = true;
             $vacancyPayload[] = [
                 'vacancy_id' => (int)$vacancyId,
-                'category' => $category,
+                'category' => $isMinoritySanstha ? '' : $category,
                 'grand' => (int)$grandInput,
                 'grand_text' => $grandOptions[(string)$grandInput],
                 'vacant_reason' => $vacantReasonOptions[(string)$vacantReasonInput],
@@ -2641,10 +2654,12 @@ if ($courtorderDate) {
         }
 
         $expectedUploads = [
-            'advApprovelFile:' => ['document_type' => 'advApprovelFile', 'udise_code' => null],
             'resolutionFile:' => ['document_type' => 'resolutionFile', 'udise_code' => null],
             'CADetailsFile:' => ['document_type' => 'CADetailsFile', 'udise_code' => null],
         ];
+        if (!$isMinoritySanstha) {
+            $expectedUploads['advApprovelFile:'] = ['document_type' => 'advApprovelFile', 'udise_code' => null];
+        }
         if ($courtOrder === 1) {
             $expectedUploads['courtOrderFile:'] = ['document_type' => 'courtOrderFile', 'udise_code' => null];
         }
@@ -2661,6 +2676,7 @@ if ($courtorderDate) {
             }
         }
 
+        
         $flatTokens = [];
         foreach ($uploadTokens as $documentType => $value) {
             if (in_array($documentType, ['sanch_manyata', 'smDetailsFile'], true)) {
@@ -2680,6 +2696,7 @@ if ($courtorderDate) {
         if (count($flatTokens) !== count($expectedUploads)) {
             return $this->advertisementJsonResponse(['success' => false, 'message' => 'Upload all required PDFs before submitting.'], 400);
         }
+         
         $tokenValues = [];
         foreach ($expectedUploads as $key => $expected) {
             $token = $flatTokens[$key] ?? null;
@@ -2689,6 +2706,10 @@ if ($courtorderDate) {
             $expectedUploads[$key]['token'] = $token;
             $tokenValues[] = $token;
         }
+
+        
+        Log::debug('School Level xyz12: ');
+
         if (count(array_unique($tokenValues)) !== count($tokenValues)) {
             return $this->advertisementJsonResponse(['success' => false, 'message' => 'The same PDF token cannot be used for multiple documents.'], 400);
         }
@@ -2728,6 +2749,8 @@ if ($courtorderDate) {
         $uploadTokensTable = TableRegistry::getTableLocator()->get('PostAdvertisementUploadTokens');
         $connection = ConnectionManager::get('default');
         $createdAt = time();
+
+        Log::debug('School Level abcd: ');
 
         try {
             $postAdvertisementId = $connection->transactional(function () use (
@@ -2809,7 +2832,7 @@ if ($courtorderDate) {
                     'is_primary' => $schoolLevel === 'primary' ? 1 : 0,
                     'secondary' => $schoolLevel === 'secondary' ? 1 : 0,
                     'higher_secondary' => $schoolLevel === 'higher_secondary' ? 1 : 0,
-                    'approval_letter' => $fileKeys['advApprovelFile:'],
+                    'approval_letter' => $fileKeys['advApprovelFile:'] ?? null,
                     'resolutionfile' => $fileKeys['resolutionFile:'],
                     'cadetails' => $caDetails,
                     'cadetails_file' => $fileKeys['CADetailsFile:'],
@@ -2869,6 +2892,7 @@ if ($courtorderDate) {
                         'post_id' => $vacancyInput['vacancy_id'],
                         'post_code' => $vacancy->post_id,
                         'post_name' => $vacancy->post_name,
+                        'prefix' => $vacancy->prefix,
                         'highest_class' => $school->highest_class,
                         'pay_scale' => $vacancy->pay_scale,
                         'category' => $vacancyInput['category'],
@@ -3318,9 +3342,10 @@ public function saveStaffOnboarding()
                         ? (int)$data['appointmentCategory']
                         : null,
 
-                    'horizontal_category' => !empty($data['horizontalCategory'])
-                        ? (int)$data['horizontalCategory']
-                        : null,
+                    'horizontal_category' => isset($data['horizontalCategory'])
+                                            && $data['horizontalCategory'] !== ''
+                                                ? (int)$data['horizontalCategory']
+                                                : null,
                     'period' => $data['period'] ?? null,
                     'period2324' => $data['period2324'] ?? null,
                     'status' => 'submitted',
@@ -4279,6 +4304,99 @@ public function saveStaffOnboarding()
                     'message' => 'Select a valid school level.'
                 ]));
         }
+
+        $isMinoritySanstha = in_array(
+            (string)($user->Sanstha->minority_sanstha ?? ''),
+            ['2', '3'],
+            true
+        );
+        $uploadFields = [
+            'pladvApprovelFile' => ['document_type' => 'adv_approval', 'required' => true],
+            'pladvertisementFile' => ['document_type' => 'advertisement', 'required' => !$isMinoritySanstha],
+        ];
+        $uploadedFiles = [];
+        foreach ($uploadFields as $field => $uploadConfig) {
+            $file = $data[$field] ?? null;
+            $isUploadedFile = $file instanceof \Psr\Http\Message\UploadedFileInterface;
+            $isMissingOptionalFile = !$uploadConfig['required']
+                && (!$isUploadedFile || $file->getError() === UPLOAD_ERR_NO_FILE);
+
+            if ($isMissingOptionalFile) {
+                continue;
+            }
+
+            if (!$isUploadedFile || $file->getError() !== UPLOAD_ERR_OK) {
+                return $this->response
+                    ->withType('application/json')
+                    ->withStatus(400)
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Please upload the required PDF: ' . $field
+                    ]));
+            }
+
+            $fileSize = (int)$file->getSize();
+            $tmpPath = (string)$file->getStream()->getMetadata('uri');
+            $header = is_file($tmpPath) ? file_get_contents($tmpPath, false, null, 0, 1024) : false;
+            $mimeType = is_file($tmpPath) ? (new \finfo(FILEINFO_MIME_TYPE))->file($tmpPath) : false;
+            if (
+                $fileSize < 1 ||
+                $fileSize > 2 * 1024 * 1024 ||
+                $header === false ||
+                strpos($header, '%PDF-') === false ||
+                $mimeType !== 'application/pdf'
+            ) {
+                return $this->response
+                    ->withType('application/json')
+                    ->withStatus(400)
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Each uploaded document must be a valid PDF no larger than 2 MB: ' . $field
+                    ]));
+            }
+
+            $uploadedFiles[$field] = [
+                'size' => $fileSize,
+                'tmp_path' => $tmpPath,
+                'document_type' => $uploadConfig['document_type'],
+            ];
+        }
+
+        $storedFileKeys = [];
+        $storage = null;
+        try {
+            $config = Configure::read('ESDL');
+            $bucketPath = $config['mode'] . '/staff/post_advertisement';
+            $storage = new EsdlStorageService();
+            foreach ($uploadedFiles as $field => $upload) {
+                $renamedFile = new UploadedFile(
+                    $upload['tmp_path'],
+                    $upload['size'],
+                    UPLOAD_ERR_OK,
+                    $upload['document_type'] . '_' . bin2hex(random_bytes(8)) . '.pdf',
+                    'application/pdf'
+                );
+                $storedFileKeys[$field] = $storage->upload($renamedFile, $bucketPath);
+            }
+        } catch (\Throwable $exception) {
+            if ($storage) {
+                foreach ($storedFileKeys as $storedFileKey) {
+                    try {
+                        $storage->delete($storedFileKey);
+                    } catch (\Throwable $cleanupException) {
+                        Log::error('Unable to clean up publish PDF: ' . $cleanupException->getMessage());
+                    }
+                }
+            }
+            Log::error('Publish PDF upload failed: ' . $exception->getMessage());
+            return $this->response
+                ->withType('application/json')
+                ->withStatus(500)
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'Unable to save the uploaded PDFs. Please retry.'
+                ]));
+        }
             
 
          
@@ -4292,7 +4410,9 @@ public function saveStaffOnboarding()
                 'is_direct_approved' => 1,
                 'is_primary' => $schoolLevel === 'primary'? 1 : 0,
                 'secondary' => $schoolLevel === 'secondary'? 1 : 0,
-                'higher_secondary' => $schoolLevel === 'higher_secondary'? 1 : 0
+                'higher_secondary' => $schoolLevel === 'higher_secondary'? 1 : 0,
+                'approval_letter' => $storedFileKeys['pladvApprovelFile'] ?? null,
+                'advertisement_file' => $storedFileKeys['pladvertisementFile'] ?? null,
             ];
 
          $PostAdvertisementTable = TableRegistry::getTableLocator()->get('PostAdvertisement'); 
@@ -4300,6 +4420,11 @@ public function saveStaffOnboarding()
          $transfer = $PostAdvertisementTable->patchEntity($transfer, $PostData);
 
             if ($transfer->hasErrors()) {
+                if ($storage) {
+                    foreach ($storedFileKeys as $storedFileKey) {
+                        $storage->delete($storedFileKey);
+                    }
+                }
                 return $this->response
                     ->withType('application/json')
                     ->withStringBody(json_encode([
@@ -4320,7 +4445,7 @@ public function saveStaffOnboarding()
                             $vacancy['category'] ?? null;
 
 
-                        if (!$vacancyId || !$category) {
+                        if (!$vacancyId || (!$category && !$isMinoritySanstha)) {
 
                             continue;
                         }
@@ -4349,7 +4474,7 @@ public function saveStaffOnboarding()
                                     'post_name'   => $existingEntity->post_name,
                                     'prefix'   => $existingEntity->prefix,
                                     'highest_class' => $schools->highest_class ?? null,
-                                    'category'   => $vacancy['category']
+                                    'category'   => $category ?: null
                                 ];
                             $PostAdvertisementVacanciesTable = TableRegistry::getTableLocator()->get('PostAdvertisementVacancies'); 
                             $transferVacancies = $PostAdvertisementVacanciesTable->newEntity($vacancyData);
@@ -4386,6 +4511,11 @@ public function saveStaffOnboarding()
                // throw new BadRequestException('Unable to save staff transfer');
             }
 
+            if ($storage) {
+                foreach ($storedFileKeys as $storedFileKey) {
+                    $storage->delete($storedFileKey);
+                }
+            }
             return $this->response
                 ->withType('application/json')
                 ->withStatus(422)
@@ -4529,6 +4659,8 @@ public function saveStaffOnboarding()
                 ])    
                 ->where(['PostAdvertisementVacancies.id' => (int)$staff_id])
                     ->first();
+                    
+             //$SchoolData = $this->fetchSchoolUserDetails($this->username);
 
             $periodDiv = '<h6>आपले सदस्य पद सन २०२३-२४ च्या संयमान्यतेनुसार आहे किंवा त्यापूर्वीचे पायाभूत आहे.</h6>';
             if ($PostAdvertisementVacanciesDetails && !empty($PostAdvertisementVacanciesDetails->period)) {
@@ -4633,13 +4765,63 @@ public function saveStaffOnboarding()
                 ->withStringBody(json_encode([
                     'success' => true,
                     'data' => $PostAdvertisementVacanciesDetails,
-                    'periodDiv' => $periodDiv
+                    'periodDiv' => $periodDiv,
+                    'schoolData' => ''
                 ]));
          }
 
 
 
+private function fetchSchoolUserDetails($username){
+       // $username = '2706EO02SU';
+        $data = ["user_id" => $username,"client" => "STAFFUSERMOBILE","timestamp" => time()];
 
+        /*echo "<pre>";
+        print_r($data);*/
+
+        $secretKey ='STAFFUSERMOBILE_Wc3Af6Zu0Je2Tp7Er4Uyf9Gh3Jk6Lq2Bw8Y7qRt2Vm8Lp4Xn1Ks5Hd9Oi1As5D';
+        //$encrypted = "axNq3SNt4vL5/EbHnRMYke0CiB4uaNfzqI+GWXWb2uI+me0EmZqnfpMtnPyKDmgHB/vBUKDzmZ6y6Ujq7sVNFY4kmkPvD8P5ixwPkspZCc4="; 
+         //Encrypted: HDT4bT+ZB3Xi6vVfPX6IRfRDFFTdMT6yGFR4TUhGPD6AYriPajRbnH61PKLdiTlM5ABauLnzrobti+exHNNCoOU4+IJ9us/OMU8rLoArBDQ=
+        $encrypted = $this->encryptNic($data,$secretKey);
+        //echo "<pre>Encrypted: " . $encrypted . PHP_EOL;
+
+
+        $sansthaAPI = 'https://education.maharashtra.gov.in/school/reports/datasharestaffusermobile';
+        // Initialize CakePHP HTTP client
+        $http = new Client([
+            'timeout'         => 60.0, // Total timeout for the request
+            'connect_timeout' => 10.0, // Timeout specifically for establishing the connection
+        ]);
+
+        // Prepare API request payload
+         $payload["payload"] = $encrypted;
+        /* $decryptNic = $this->decryptNic($encrypted,$secretKey);
+        echo "<pre>Decrypted: " . print_r($decryptNic,true) . PHP_EOL;
+
+       exit;*/
+
+        
+        /** Sanctioned API Call */ 
+        $response = $http->post($sansthaAPI,
+            json_encode($payload),
+            [
+                'type' => 'json',
+                'headers' => [                    
+                    'Content-Type' => 'application/json'
+                ],
+            ]
+        );
+        $body = $response->getJson();  
+       
+       echo "<pre>";
+       print_r($body);
+       exit;
+        // Handle API response
+        if ((!is_array($body['data'])) || (count($body['data'])<=0)) {
+            return -1;
+        }
+       return $body['data'];
+    }
       
 public function sendSmsNotificationSaveonboarding(
     $application_id,
@@ -5430,7 +5612,10 @@ public function processVacacySinglePublish(){
 
         $vacancies =
             $data['vacancies'] ?? [];
-        $schoolLevel = $data['school_level'] ?? null;
+        $schoolLevelInput = $data['school_level'] ?? '';
+        $schoolLevel = is_scalar($schoolLevelInput)
+            ? $this->normalizeAdvertisementSchoolLevel((string)$schoolLevelInput)
+            : null;
 
         $requiredFiles = [
             'advApprovelFile' => 'adv_approval',
@@ -5487,7 +5672,7 @@ public function processVacacySinglePublish(){
                     ]));
             }
 
-        if (!in_array($schoolLevel, ['primary', 'secondary', 'higher_secondary'], true)) {
+        if ($schoolLevel === null) {
             return $this->response
                 ->withType('application/json')
                 ->withStatus(400)
@@ -5605,6 +5790,7 @@ public function processVacacySinglePublish(){
                                     'post_id'   => $vacancyId,
                                     'post_code'   => $existingEntity->post_id,
                                     'post_name'   => $existingEntity->post_name,
+                                    'prefix'   => $existingEntity->prefix,
                                     'highest_class' => $schools->highest_class ?? null,
                                     'category'   => $vacancy['category']
                                 ];
@@ -5827,5 +6013,640 @@ public function processVacacySinglePublish(){
 
         return $row;
     }
+
+
+    public function shalarthRecognitionList()
+    {
+      
+        $mnp_npTable = TableRegistry::getTableLocator()->get('MnpNps');
+        $mnp_nps = $mnp_npTable->find()->all();
+        $districtTable = TableRegistry::getTableLocator()->get('Districts');
+        $districts = $districtTable->find()->all();
+        $regionTable = TableRegistry::getTableLocator()->get('Regions');
+        $regions = $regionTable->find()->all();
+       
+        $this->Authorization->skipAuthorization();
+        $this->viewBuilder()->setLayout('recruit-sanstha');
+
+        $schoolsTable = TableRegistry::getTableLocator()->get('Schools');
+
+        $schools = $schoolsTable->find()->where(['sanstha_code' => $this->username])
+            ->all();
+
+        $casteCategoriesTable = TableRegistry::getTableLocator()->get('CasteCategories');
+        $casteCategoriesDetails = $casteCategoriesTable->find()->all();
+
+       
+        $horizontalCategoriesTable = TableRegistry::getTableLocator()->get('HorizontalCategories');
+        $horizontalCategoriesDetails = $horizontalCategoriesTable->find()->all();
+ 
+              
+        $postAdvertisementVacanciesTable = $this->fetchTable('PostAdvertisementVacancies');
+
+        $ng2g = $postAdvertisementVacanciesTable->find()
+            ->select([
+                'id' => 'PostAdvertisementVacancies.id',
+                'post_name' => 'PostAdvertisementVacancies.post_name',
+                'school_name' => 'PostAdvertisementVacancies.school_name',
+                'udise_code' => 'PostAdvertisementVacancies.school_udise_code',
+                'post_id' => 'PostAdvertisementVacancies.post_id',
+                'category' => 'PostAdvertisementVacancies.category',
+                'pay_scale' => 'PostAdvertisementVacancies.pay_scale',
+                'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+                'status' => 'SOA.status',
+                'is_onboarding_submitted' => 'CASE
+                    WHEN SOA.id IS NOT NULL THEN 1
+                    ELSE 0
+                END'
+            ])
+            ->leftJoin(
+                ['SOA' => 'staff_onboarding_appointments'],
+                'CAST(SOA.staff_id AS TEXT) = CAST(PostAdvertisementVacancies.id AS TEXT)'
+            )
+            ->innerJoin(
+                ['PostAdvertisement' => 'post_advertisement'],
+                'PostAdvertisement.id = PostAdvertisementVacancies.post_advertisement_id'
+            )
+            ->where([
+                'PostAdvertisement.status' => 'approved',
+                'PostAdvertisement.institution_code' => $this->username
+            ])    
+            ->order([
+                'PostAdvertisement.created_at' => 'DESC',
+                'PostAdvertisementVacancies.id' => 'ASC'
+            ])
+            ->all();
+
+        //$payScalesTable = TableRegistry::getTableLocator()->get('PayScales');                   
+        //$payScalesDetails = $payScalesTable->find()->all();
+        $payScalesDetails = [
+                            'librarian'=>14000,
+                            'laboratory_assistant'=>12000,
+                            'junior_clerk'=>10000];
+        $matrimonial = [
+            'Single',
+            'Married',
+            'Divorced',
+        ] ;                   
+
+    
+        $postKey = 'junior_clerk';
+
+        $this->set('ng2g', $ng2g);
+        $this->set('schools', $schools);
+        $this->set('casteCategories', $casteCategoriesDetails); 
+        $this->set('horizontalCategories', $horizontalCategoriesDetails);  
+        $this->set('mnp_nps', $mnp_nps);
+        $this->set('districts', $districts);
+        $this->set('regions', $regions);
+        $this->set('postKey', $postKey);
+        $this->set('payScales', $payScalesDetails);
+        $this->set('matrimonial', $matrimonial);
+
+    }
+
+
+    
+    public function encryptNic($data,$secretKey){
+
+        $method = "AES-256-CBC";
+
+        $key = hash('sha256',$secretKey,true);
+        $iv = substr(hash('sha256',$secretKey),0,16);
+
+        $encrypted = openssl_encrypt(json_encode($data),$method,$key,OPENSSL_RAW_DATA,$iv);
+
+        return base64_encode($encrypted);
+    }
+
+    public function decryptNic($encrypted,$secretKey){
+
+        $method = "AES-256-CBC";
+
+        $key = hash('sha256',$secretKey,true);
+        $iv = substr(hash('sha256',$secretKey),0,16);
+
+        $decrypted = openssl_decrypt(base64_decode($encrypted),$method,$key,OPENSSL_RAW_DATA,$iv);
+
+        return json_decode($decrypted,true);
+    }
+
+
+    
+public function saveShalarthStaffOnboarding()
+    {
+        $this->request->allowMethod(['post', 'ajax']);
+        $this->disableAutoRender();
+
+        $data = $this->request->getData();
+
+        $sansthaDate = $data['sansthaDate'] ?? null;
+        $appointmentOrderDate = $data['appointmentOrderDate'] ?? null;
+        $isValidDate = static function ($date): bool {
+            return is_string($date) &&
+                preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) === 1 &&
+                checkdate(
+                    (int)substr($date, 5, 2),
+                    (int)substr($date, 8, 2),
+                    (int)substr($date, 0, 4)
+                );
+        };
+        if (
+            !$isValidDate($sansthaDate) ||
+            !$isValidDate($appointmentOrderDate) ||
+            $appointmentOrderDate < $sansthaDate
+        ) {
+            return $this->advertisementJsonResponse([
+                'success' => false,
+                'message' => 'Enter a valid appointment date on or after the Sanstha date.',
+            ], 400);
+        }
+
+        $staffId = filter_var($data['staffId'] ?? null, FILTER_VALIDATE_INT);
+        if ($staffId === false || $staffId < 1) {
+            return $this->advertisementJsonResponse([
+                'success' => false,
+                'message' => 'A valid vacant post is required.',
+            ], 400);
+        }
+        $data['staffId'] = $staffId;
+
+        // Skip caste certificate and validity for General category
+        if ((string)($data['originalCategory'] ?? '') === '1') {
+            unset(
+                $data['casteCertificate'],
+                $data['casteValidity']
+            );
+        }
+
+        $appointmentsTable = $this->fetchTable('StaffOnboardingAppointments');
+        $existingAppointment = $appointmentsTable->find()
+            ->select(['id', 'staff_id'])
+            ->where(['staff_id' => $staffId])
+            ->order(['id' => 'DESC'])
+            ->first();
+
+        if ($existingAppointment !== null) {
+            return $this->advertisementJsonResponse([
+                'success' => true,
+                'status' => true,
+                'message' => 'Staff onboarding was already submitted.',
+                'data' => [
+                    'id' => $existingAppointment->id,
+                    'staff_id' => $existingAppointment->staff_id,
+                ],
+            ]);
+        }
+
+        $connection = $appointmentsTable->getConnection();
+        $wasAutoQuotingEnabled = $connection->getDriver()->isAutoQuotingEnabled();
+        $connection->getDriver()->enableAutoQuoting();
+        $createdApprovalFilePath = null;
+
+        try {
+
+            $appointment = $connection->transactional(function () use (
+                $appointmentsTable,
+                $data,
+                $appointmentOrderDate,
+                &$createdApprovalFilePath
+            ) {
+
+                /*
+                * -----------------------------------------
+                * 1. Main Appointment Data
+                * -----------------------------------------
+                */
+
+                $rosterValue = $data['courtRoster'] ?? null;
+                $courtOrderValue = $data['courtOrder'] ?? null;
+                $candidateName = trim((string)($data['candidate_firstname'] ?? '') . ' ' . trim((string)($data['candidate_middlename'] ?? '')) . ' ' . trim((string)($data['candidate_lastname'] ?? '')));
+
+                $roster = in_array((string)$rosterValue, ['1', 'true', 'yes', 'on'], true);
+                $courtOrder = in_array((string)$courtOrderValue, ['1', 'true', 'yes', 'on'], true);
+                
+
+                $appointment = $appointmentsTable->newEntity([
+                    'staff_id' => $data['staffId'] ?? null,
+                    'candidate_firstname' => $data['candidate_firstname'] ?? null,
+                    'candidate_lastname' => $data['candidate_lastname'] ?? null,
+                    'candidate_middlename' => $data['candidate_middlename'] ?? null,   
+                    'candidate_name' => $candidateName,
+                    'nominee_name_1' => $data['nominee_name_1'] ?? null,
+                    'nominee_address_1' => $data['nominee_address_1'] ?? null,    
+                    'nominee_dob_1' => $data['nominee_dob_1'] ?? null,
+                    'relationship_1' => $data['relationship_1'] ?? null,
+                    'percentage_1' => 100,
+
+                    'appointment_date' => !empty($data['appointmentDate'])
+                        ? date(
+                            'Y-m-d H:i:s',
+                            strtotime($data['appointmentDate'])
+                        )
+                        : null,
+
+                    'pan_number' => $data['panNumber'] ?? null,
+                    'aadhar_number' => $data['aadharNumber'] ?? null,
+                    'headmastername' => $data['headmastername'] ?? null,
+                    'heademail' => $data['heademail'] ?? null,
+                    'headmobilenumber' => $data['headmobilenumber'] ?? null,
+
+                    'gender' => $data['gender'] ?? null,
+                    'dob_date' => $data['dob_date'] ?? null,
+                    'gender' => $data['gender'] ?? null,
+                    'candidate_name' => $candidateName,
+                    'candidateemail' => $data['candidateemail'] ?? null,
+                    'candidatemobile' => $data['candidatemobile'] ?? null,
+                    'pay_scale' => $data['pay_scale'] ?? null,
+                    'graduate_degree' => $data['degree'] ?? null,
+                    'matrimonial_status' => $data['matrimonial_status'] ?? null,
+                    'post_graduate_degree' => $data['post_graduate_degree'] ?? null,
+                    'original_category' => !empty($data['originalCategory'])
+                        ? (int)$data['originalCategory']
+                        : null,
+
+                    'appointment_category' => !empty($data['appointmentCategory'])
+                        ? (int)$data['appointmentCategory']
+                        : null,
+
+                    'horizontal_category' => isset($data['horizontalCategory'])
+                                            && $data['horizontalCategory'] !== ''
+                                                ? (int)$data['horizontalCategory']
+                                                : null,
+                    'period' => $data['period'] ?? null,
+                    'period2324' => $data['period2324'] ?? null,
+                    'status' => 'submitted',
+                    'roster' => $roster,
+                    'court_order' => $courtOrder,
+                    'court_order_petition_number' => $data['courtOrderPetitionNumber'] ?? null,
+                    'court_order_date' => $data['courtOrderDate']?? null,
+                    'sanstha_date' => !empty($data['sansthaDate'])
+                        ? $data['sansthaDate']
+                        : null,
+                    'appointment_order_date' => $appointmentOrderDate,
+                    'sanstha_no' => $data['sansthaNo'] ?? null,
+                    'aadesh_date' => !empty($data['aadeshDate'])
+                        ? $data['aadeshDate']
+                        : null,
+                    'aadesh_no' => $data['aadeshNo'] ?? null,
+                    'individual_order_date' => !empty($data['IndividualaadeshDate'])
+                        ? $data['IndividualaadeshDate']
+                        : null,
+                    'individual_order_no' => $data['IndividualaadeshNo'] ?? null,
+                    'shalarth_status' => 1,
+                ]);
+
+                $schemaColumns = $appointmentsTable->getSchema()->columns();
+                error_log('ONBOARDING SCHEMA CHECK: ' . print_r([
+                    'sanstha_date' => in_array('sanstha_date', $schemaColumns, true),
+                    'appointment_order_date' => in_array('appointment_order_date', $schemaColumns, true),
+                    'sanstha_no'   => in_array('sanstha_no', $schemaColumns, true),
+                    'aadesh_date'  => in_array('aadesh_date', $schemaColumns, true),
+                    'aadesh_no'    => in_array('aadesh_no', $schemaColumns, true),
+                ], true));
+                
+                /*
+                * -----------------------------------------
+                * 2. Validate Main Data
+                * -----------------------------------------
+                */
+
+                if ($appointment->hasErrors()) {
+                    throw new \RuntimeException(
+                        json_encode($appointment->getErrors())
+                    );
+                }
+
+
+                /*
+                * -----------------------------------------
+                * 3. Documents
+                * -----------------------------------------
+                */
+
+                $documentFields = [
+                    'sscFile' => 'ssc',
+                    'hscFile' => 'hsc',
+                    'graduateFile' => 'graduate',
+                    'postGraduateFile' => 'post_graduate',
+                    'advApprovelFile' => 'adv_approval',
+                    'advertisementFile' => 'advertisement',
+                    'signatureFile' => 'signature',
+                    'markingFile' => 'marking',
+                    'resolutionFile' => 'resolution',
+                    'orderFile' => 'order',
+                    'courtRosterFile' => 'court_roster',
+                    'courtOrderFile' => 'court_order',
+                    'governmentFile' => 'government',
+                    'horizontalcertificateFile' => 'horizontalcertificate',
+                    'casteCertificate' => 'castecertificate',
+                    'casteValidity' => 'castevalidity',
+                    'periodFile' => 'periodFile',
+                    'period2324File' => 'period2324File',
+                    'individualOrderFile' => 'individual_order',
+
+                ];
+
+
+                $documents = [];
+
+                foreach ($documentFields as $formField => $documentType) {
+
+                    if (
+                        !isset($data[$formField]) ||
+                        empty($data[$formField])
+                    ) {
+                        continue;
+                    }
+
+                    $file = $data[$formField];
+
+                    /*
+                    * CakePHP UploadedFileInterface
+                    */
+                    if ($file instanceof \Psr\Http\Message\UploadedFileInterface) {
+
+                        if ($file->getError() !== UPLOAD_ERR_OK) {
+                            continue;
+                        }
+
+                        $originalName = $file->getClientFilename();
+
+                        $extension = pathinfo(
+                            $originalName,
+                            PATHINFO_EXTENSION
+                        );
+
+                        $fileName = uniqid(
+                            $documentType . '_',
+                            true
+                        ) . ($extension ? '.' . $extension : '');
+
+                        $uploadPath = WWW_ROOT . 'uploads' .
+                            DS . 'staff' .
+                            DS . $data['staffId'];
+
+                        if (!is_dir($uploadPath)) {
+                            mkdir(
+                                $uploadPath,
+                                0775,
+                                true
+                            );
+                        }
+
+                        $filePath = $uploadPath . DS . $fileName;
+
+                        $file->moveTo($filePath);
+
+                        $relativePath =
+                            'uploads/staff/' .
+                            $data['staffId'] .
+                            '/' .
+                            $fileName;
+
+                        $documents[] = [
+                            'document_type' => $documentType,
+                            'file_name' => $fileName,
+                            'original_name' => $originalName,
+                            'file_path' => $relativePath,
+                            'file_size' => $file->getSize(),
+                            'mime_type' => $file->getClientMediaType()
+                        ];
+                    }
+                }
+
+                $hasApprovalDocument = false;
+                foreach ($documents as $document) {
+                    if ($document['document_type'] === 'adv_approval') {
+                        $hasApprovalDocument = true;
+                        break;
+                    }
+                }
+
+                if (!$hasApprovalDocument) {
+                    $staffId = filter_var($data['staffId'] ?? null, FILTER_VALIDATE_INT);
+                    if ($staffId === false || $staffId < 1) {
+                        throw new \RuntimeException('Missing or invalid staff id for the advertisement approval document.');
+                    }
+
+                    $approvalLog = $this->fetchTable('PostAdvertisementAuditLogs')->find()
+                        ->select(['PostAdvertisementAuditLogs.stage_doc'])
+                        ->innerJoin(
+                            ['PostAdvertisement' => 'post_advertisement'],
+                            '"PostAdvertisement"."id" = "PostAdvertisementAuditLogs"."post_advertisement_id"'
+                        )
+                        ->innerJoin(
+                            ['PostAdvertisementVacancies' => 'post_advertisement_vacancies'],
+                            '"PostAdvertisementVacancies"."post_advertisement_id" = "PostAdvertisement"."id"'
+                        )
+                        ->where([
+                            'PostAdvertisementVacancies.id' => $staffId,
+                            'PostAdvertisement.status' => 'approved',
+                            'PostAdvertisement.institution_code' => $this->username,
+                            'PostAdvertisementAuditLogs.new_status' => 'approved',
+                            'PostAdvertisementAuditLogs.stage_doc IS NOT' => null,
+                        ])
+                        ->order([
+                            'PostAdvertisementAuditLogs.created_at' => 'DESC',
+                            'PostAdvertisementAuditLogs.id' => 'DESC',
+                        ])
+                        ->first();
+
+                    if (!$approvalLog || trim((string)$approvalLog->stage_doc) === '') {
+                        throw new \RuntimeException('The approved advertisement approval document could not be found.');
+                    }
+
+                    $stageDoc = trim((string)$approvalLog->stage_doc);
+                    $normalizedStageDoc = str_replace('\\', '/', $stageDoc);
+                    if (
+                        preg_match('#(^|/)\.\.?(/|$)#', $normalizedStageDoc) ||
+                        preg_match('#^[a-z][a-z0-9+.-]*://#i', $normalizedStageDoc) ||
+                        preg_match('#^[a-z]:/#i', $normalizedStageDoc)
+                    ) {
+                        throw new \RuntimeException('The approved advertisement document path is invalid.');
+                    }
+
+                    $relativeStageDoc = ltrim($normalizedStageDoc, '/');
+                    $localStageDoc = realpath(WWW_ROOT . str_replace('/', DS, $relativeStageDoc));
+                    $webRoot = realpath(WWW_ROOT);
+                    if (
+                        $localStageDoc !== false &&
+                        $webRoot !== false &&
+                        str_starts_with($localStageDoc, $webRoot . DS) &&
+                        is_file($localStageDoc)
+                    ) {
+                        $approvalContents = file_get_contents($localStageDoc);
+                        if ($approvalContents === false) {
+                            throw new \RuntimeException('Unable to read the approved advertisement document.');
+                        }
+                    } else {
+                        $approvalContents = (new EsdlStorageService())->getContents($stageDoc);
+                    }
+
+                    if (!str_starts_with($approvalContents, '%PDF-')) {
+                        throw new \RuntimeException('The approved advertisement document is not a valid PDF.');
+                    }
+
+                    $uploadPath = WWW_ROOT . 'uploads' . DS . 'staff' . DS . $staffId;
+                    if (!is_dir($uploadPath) && !mkdir($uploadPath, 0775, true) && !is_dir($uploadPath)) {
+                        throw new \RuntimeException('Unable to create the staff document upload directory.');
+                    }
+
+                    $fileName = 'adv_approval_' . bin2hex(random_bytes(8)) . '.pdf';
+                    $createdApprovalFilePath = $uploadPath . DS . $fileName;
+                    if (file_put_contents($createdApprovalFilePath, $approvalContents, LOCK_EX) === false) {
+                        throw new \RuntimeException('Unable to save the approved advertisement document.');
+                    }
+
+                    $documents[] = [
+                        'document_type' => 'adv_approval',
+                        'file_name' => $fileName,
+                        'original_name' => basename($relativeStageDoc) ?: 'advertisement_approval.pdf',
+                        'file_path' => 'uploads/staff/' . $staffId . '/' . $fileName,
+                        'file_size' => strlen($approvalContents),
+                        'mime_type' => 'application/pdf',
+                    ];
+                }
+
+                /*
+                * -----------------------------------------
+                * 4. Attach Documents
+                * -----------------------------------------
+                */
+
+                $documentsTable = $appointmentsTable
+                    ->getAssociation('StaffOnboardingDocuments')
+                    ->getTarget();
+
+                $appointment->set(
+                    'staff_onboarding_documents',
+                    array_map(
+                        fn (array $document) => $documentsTable->newEntity($document),
+                        $documents
+                    )
+                );
+
+
+                /*
+                * -----------------------------------------
+                * 5. Save Appointment + Documents
+                * -----------------------------------------
+                */
+                $connection = $appointmentsTable->getConnection();
+                $dbInfo = $connection->execute(
+                    'SELECT current_database() AS db, current_schema() AS schema'
+                )->fetch('assoc');
+
+                Log::write('error', 'ONBOARDING DB CONNECTION: ' . print_r(
+                    $dbInfo,
+                    true
+                ));
+
+                Log::write('error', 'ONBOARDING SCHEMA CHECK: ' . print_r([
+                    'columns' => $appointmentsTable->getSchema()->columns(),
+
+                    'dirty_fields' => $appointment->getDirty(),
+
+                    'sanstha_date' => $appointment->get('sanstha_date'),
+                    'appointment_order_date' => $appointment->get('appointment_order_date'),
+                    'sanstha_no'   => $appointment->get('sanstha_no'),
+                    'aadesh_date'  => $appointment->get('aadesh_date'),
+                    'aadesh_no'    => $appointment->get('aadesh_no'),
+                ], true));
+
+                if (!$appointmentsTable->save($appointment, [
+                    'associated' => [
+                        'StaffOnboardingDocuments'
+                    ]
+                ])) {
+
+                    throw new \RuntimeException(
+                        json_encode(
+                            $appointment->getErrors()
+                        )
+                    );
+                }
+
+
+                return $appointment;
+            });
+
+
+            $identity = $this->request->getAttribute('identity');
+            $sansthaName = (string)$identity->Sanstha->name;
+            $sansthaCode = (string)$identity->Sanstha->code;
+
+
+            $dataSMSLog = [
+                        'sms_template_id' => 1,
+                        'text' => 'Your application has been approved.',
+                        'sender' => 'SYSTEM',
+                        'status' => '0',
+                        'created_by' => $this->request->getAttribute('identity')?->getIdentifier(),
+                        'application_id' => $appointment->id,
+                         'institution_code' => $sansthaCode,
+                        'institution_name' => $sansthaName,
+                        'post_id' => $appointment->staff_id,
+                        'module_name' => 'application',
+                        'application_date'=> FrozenTime::now(),
+                    ]; 
+
+                $smsService = new SmsNotificationService();
+                $result = $smsService->logSms($dataSMSLog);
+                $this->sendSmsNotificationSaveonboarding($appointment->id,$appointment->staff_id,$result['id'],'application');
+                
+
+            /*
+            * -----------------------------------------
+            * Success Response
+            * -----------------------------------------
+            */
+
+            $this->response = $this->response
+                ->withType('application/json');
+
+            return $this->response->withStringBody(
+                json_encode([
+                    'success' => true,
+                    'status' => true,
+                    'message' => 'Staff onboarding saved successfully',
+                    'data' => [
+                        'id' => $appointment->id,
+                        'staff_id' => $appointment->staff_id
+                    ]
+                ])
+            );
+
+
+        } catch (\Throwable $e) {
+            if ($createdApprovalFilePath !== null && is_file($createdApprovalFilePath)) {
+                unlink($createdApprovalFilePath);
+            }
+
+            Log::error(
+                'saveShalarthStaffOnboarding failed (' . get_class($e) . '): ' . $e->getMessage()
+            );
+
+            $this->response = $this->response
+                ->withStatus(500)
+                ->withType('application/json');
+
+            $errorResponse = [
+                'status' => false,
+                'message' => 'Unable to save staff onboarding',
+            ];
+            if (Configure::read('debug')) {
+                $errorResponse['error'] = $e->getMessage();
+            }
+
+            return $this->response->withStringBody(json_encode($errorResponse));
+        } finally {
+            if (!$wasAutoQuotingEnabled) {
+                $connection->getDriver()->disableAutoQuoting();
+            }
+        }
+    }
+
+
 
   }

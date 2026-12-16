@@ -726,12 +726,24 @@
             <div id="saStep1">
                 <form id="saFormStep1" enctype="multipart/form-data">
                     <input type="hidden" id="sa_basic_data">
+                    <input type="hidden" id="minority_sanstha" name="minority_sanstha" value="<?= h($minority_sanstha) ?>">
+                    <div class="alert alert-light border mb-3">
+                        <div><strong>संस्थेचे नाव:</strong> <?= h($sanstha_name) ?></div>
+                        <div>
+                            <strong>अल्पसंख्याक स्थिती:</strong>
+                            <?php if (in_array((string)$minority_sanstha, ['2', '3'], true)): ?>
+                                अल्पसंख्याक संस्था<?= !empty($sanstha_minority_name) ? ' (' . h($sanstha_minority_name) . ')' : '' ?>
+                            <?php else: ?>
+                               <span class="badge rounded-pill bg-warning text-dark">Non-Minority Sanstha</span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                     <div style="background: #fff; padding:10px;">       
         
-                   <div class="text-center fw-bold fs-5 mb-2">
+                   <div class="text-center fw-bold fs-5 mb-2 <?= in_array((string)$minority_sanstha, ['2', '3'], true) ? 'd-none' : '' ?>">
                         बिंदू नामावली
                     </div>
-                <table class="table table-bordered text-center" id="categoryTable">
+                <table class="table table-bordered text-center <?= in_array((string)$minority_sanstha, ['2', '3'], true) ? 'd-none' : '' ?>" id="categoryTable">
                     <thead>
                         <tr>
                             <th>प्रवर्ग</th>
@@ -859,7 +871,7 @@
                                 <th>शाळेचे नाव</th> 
                                 <th>UDISE Code</th> 
                                 <th>पदाचे नाव</th>
-                                <th>प्रवर्ग</th>
+                                <th class="<?= in_array((string)$minority_sanstha, ['2', '3'], true) ? 'd-none' : '' ?>">प्रवर्ग</th>
                                 <th>पद रिक्त <br>होण्याची कारणे</th>
                                 <th>अनुदानाचे प्रकार</th>
                             
@@ -950,8 +962,7 @@
                     </div>
 
 
-                     <input type="hidden" id="minority_sanstha" name="minority_sanstha" value="<?= h($minority_sanstha) ?>">
-                    <?php //if (!in_array((string)$minority_sanstha, ['2', '3'], true)) { ?>
+                    <?php if (!in_array((string)$minority_sanstha, ['2', '3'], true)) { ?>
                      <div class="pdf-field">
                         <h3 class="section-title">Roster </h3>
                         <div class="row mt-1">
@@ -989,7 +1000,7 @@
 
                         <hr/>
                     </div>
-                    <?php //}?>
+                    <?php }?>
 
                      <div class="pdf-field">
     <h3 class="section-title">संस्थेचा ठराव</h3>
@@ -1174,7 +1185,7 @@
      <!-- Header -->
     <div class="slide-header d-flex justify-content-between align-items-center">
         <div style="width:100%;">
-            <h5 class="mb-0"><i class="fas fa-arrow-trend-up me-1"></i> नवीन जाहिरात मंजुरी अर्ज </h5>
+            <h5 class="mb-0"><i class="fas fa-arrow-trend-up me-1"></i>  जाहिरात प्रसिद्ध केली आहे  </h5>
            
         </div>
         <button class="btn btn-sm btn-outline-danger startApplicationPublished-close-slider">X</button>
@@ -1186,6 +1197,19 @@
             <div id="plStep1">
                 <form id="plFormStep1" enctype="multipart/form-data">
                     <input type="hidden" id="pl_basic_data">
+                    <input type="hidden" id="plminority_sanstha" name="plminority_sanstha" value="<?= h($minority_sanstha) ?>">
+                    <div class="alert alert-light border mb-3">
+                        <div><strong>संस्थेचे नाव:</strong> <?= h($sanstha_name) ?></div>
+                        <div>
+                            <strong>अल्पसंख्याक स्थिती:</strong>
+                            <?php if (in_array((string)$minority_sanstha, ['2', '3'], true)): ?>
+                                अल्पसंख्याक संस्था<?= !empty($sanstha_minority_name) ? ' (' . h($sanstha_minority_name) . ')' : '' ?>
+                            <?php else: ?>
+                               <span class="badge rounded-pill bg-warning text-dark">Non-Minority Sanstha</span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
                     <div style="background: #fff; padding:10px;">       
         
 
@@ -1252,6 +1276,19 @@
              <div id="plStep2" class="d-none">
                 <form id="plFormStep2" enctype="multipart/form-data">
                     <input type="hidden" id="pl_basic_data">
+
+                        <div class="alert alert-light border mb-3">
+                        <div><strong>संस्थेचे नाव:</strong> <?= h($sanstha_name) ?></div>
+                        <div>
+                            <strong>अल्पसंख्याक स्थिती:</strong>
+                            <?php if (in_array((string)$minority_sanstha, ['2', '3'], true)): ?>
+                                अल्पसंख्याक संस्था<?= !empty($sanstha_minority_name) ? ' (' . h($sanstha_minority_name) . ')' : '' ?>
+                            <?php else: ?>
+                               <span class="badge rounded-pill bg-warning text-dark">Non-Minority Sanstha</span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    
                     <div style="background: #fff; padding:10px;">  
                         <table id="publishTable2" class="table table-bordered table-striped table-hover align-middle">
                             <thead class="table-light">
@@ -1260,7 +1297,7 @@
                                 <th>शाळेचे नाव</th> 
                                 <th>UDISE Code</th> 
                                 <th>पदाचे नाव</th>
-                                <th>श्रेणी</th>
+                                <th class="<?= in_array((string)$minority_sanstha, ['2', '3'], true) ? 'd-none' : '' ?>">श्रेणी</th>
                             
                             </tr>
                             </thead>
@@ -1269,6 +1306,33 @@
 
                         </table>                
                      </div>
+
+
+                      <div class="pdf-field mt-2">
+                        <h3 class="section-title">जाहिरात मान्यता जोडा./ जाहिरात विनंती पत्र </h3>
+                        <div class="row mt-1" >   
+                               <div class="col-md-3 mt-2">
+                                <label for="pladvApprovelFile" class="form-label marathi-label required-field">
+                                     जाहिरात मंजूरी पत्र 
+                                </label>                                
+                            </div>    
+                            <div class="col-md-3">
+                               <input type="file" id="pladvApprovelFile" name="pladvApprovelFile" class="form-control file-upload-check" accept=".pdf" required>
+                            </div>                      
+                                     
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-3 mt-2">
+                                <label for="pladvertisementFile" class="form-label marathi-label <?php if (!in_array((string)$minority_sanstha, ['2', '3'], false)) { ?>required-field<?php } ?>">
+                                   जाहिरात
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-3">
+                                <input type="file" id="pladvertisementFile" name="pladvertisementFile" class="form-control file-upload-check" accept=".pdf" <?php if (!in_array((string)$minority_sanstha, ['2', '3'], false)) { ?>required<?php } ?>>
+                            </div>   
+                        </div>
+                        <hr/>                        
+                    </div> 
 
                     <!-- Remark -->
                         <div class="mb-3">
@@ -1380,7 +1444,7 @@
                             <th>शाळेचे नाव</th> 
                             <th>UDISE Code</th> 
                             <th>पदाचे नाव</th>
-                            <th>प्रवर्ग</th>
+                            <th class="<?= in_array((string)$minority_sanstha, ['2', '3'], true) ? 'd-none' : '' ?>">प्रवर्ग</th>
                             <th>पद रिक्त<br>होण्याची कारणे</th>
                             <th>अनुदानाचे प्रकार</th>
                            
@@ -1463,7 +1527,7 @@
 
 </div>
 
-
+<?php echo $this->element('recruit/sanstha/singlepublish', ['vacanciesBySchoolLevel' => $allVacancies,'schoolLevelLabels' => $schoolLevelLabels]) ?>
 
 <script>
 
@@ -1798,7 +1862,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
 
                     calculateTotal();
                     const availableCategories = getAvailableVacancyCategories();
-                    if (availableCategories.length === 0) {
+                    if (!isMinoritySanstha && availableCategories.length === 0) {
                         alert('कृपया किमान एका प्रवर्गासाठी रिक्त पदसंख्या नोंदवा (Please enter a vacancy count for at least one category)');
                         return;
                     }
@@ -1816,6 +1880,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
             });
 
 
+            const isMinoritySanstha = ['2', '3'].includes(String($('#minority_sanstha').val()));
             const saVacancyCategories = [
                 { value: 'SC', label: 'SC' },
                 { value: 'ST', label: 'ST' },
@@ -1877,10 +1942,10 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
 
                 $('.vacancy-category').each(function () {
                     const selectedCategory = this.value;
-                    const options = saVacancyCategories
-                        .filter(function (category) {
+                    const availableCategories = saVacancyCategories.filter(function (category) {
                             return vacancyCounts[category.value] > 0;
-                        })
+                        });
+                    const options = availableCategories
                         .map(function (category) {
                             const selectedElsewhere = (selectedCounts[category.value] || 0)
                                 - (selectedCategory === category.value ? 1 : 0);
@@ -1907,6 +1972,17 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                 }).join('');
 
                 $.each(vacancies, function (index, vacancy) {
+                    const categoryCell = isMinoritySanstha ? '' : `
+                        <td>
+                            <select
+                                class="form-select vacancy-category"
+                                data-vacancy-id="${vacancy.id}"
+                                required>
+                                <option value="">प्रवर्ग निवडा </option>
+                                ${categoryOptions}
+                            </select>
+                        </td>
+                    `;
 
                     html += `
                         <tr>
@@ -1914,16 +1990,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                             <td>${vacancy.school_name}</td>
                             <td>${vacancy.udise_code}</td>
                             <td>${vacancy.post_name}</td>
-                            <td>
-                                <select
-                                    class="form-select vacancy-category"
-                                    data-vacancy-id="${vacancy.id}"
-                                    required>
-
-                                    <option value="">प्रवर्ग निवडा </option>
-                                    ${categoryOptions}
-                                </select>
-                            </td>
+                            ${categoryCell}
                             <td>
                                 <select data-vacancy-id="${vacancy.id}"
                                  class="form-select vacant-reason" required>
@@ -2000,7 +2067,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                                     
                                     <label class="form-check-label">(पद रिक्त झालेल्या वर्षापासून आजपर्यंतच्या सर्व मंजुरीचे दस्तऐवज एकाच PDF फाईलमध्ये एकत्रित करून अपलोड करणे आवश्यक आहे)
                                     <br>
-                            (<span style="color:red">२०१८-१९ (पहिले) आणि २०२३-२४ पासून पुढील सर्व वर्षांसाठीचे सर्वेक्षण</span>)
+                            (<span style="color:red">२०१८-१९ (पहिले) आणि २०२३-२४ पासून पुढील सर्व वर्षांसाठीच्या संच मान्यता</span>)
                               </label>
 
                                 <div>
@@ -2110,30 +2177,31 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
              let isValid = true;
 
 
-            $('.vacancy-category').each(function () {
+            $('#saSelectedVacancyList tr').each(function () {
 
-            let vacancyId = $(this).data('vacancy-id');
-            let udiseCode = $(this).data('udise-code');
-            let category = $(this).val();
-            const row = $(this).closest('tr');
+            const row = $(this);
+            const categorySelect = row.find('.vacancy-category');
+            const vacancyId = categorySelect.length
+                ? categorySelect.data('vacancy-id')
+                : row.find('.vacant-reason').data('vacancy-id');
+            const category = isMinoritySanstha ? '' : categorySelect.val();
             const vacantReasonSelect = row.find('.vacant-reason');
             const grandSelect = row.find('.vacant-grand');
             const vacantReason = vacantReasonSelect.val();
             const grand = grandSelect.val();
 
-            const categoryMissing = !category;
+            const categoryMissing = !isMinoritySanstha && !category;
             const reasonMissing = !vacantReason;
             const grandMissing = grand === '';
             isValid = isValid && !categoryMissing && !reasonMissing && !grandMissing;
 
-            $(this).toggleClass('is-invalid', categoryMissing);
+            categorySelect.toggleClass('is-invalid', categoryMissing);
 
             vacantReasonSelect.toggleClass('is-invalid', reasonMissing);
             grandSelect.toggleClass('is-invalid', grandMissing);
 
                 selectedData.push({
                     vacancy_id: vacancyId,
-                    udise_code: udiseCode,
                     category: category,
                     grand: grand,
                     vacant_reason: vacantReason
@@ -2144,7 +2212,9 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
 
             if (!isValid) {
 
-                alert('Please select category, grant, and vacancy reason for every vacancy.');
+                alert(isMinoritySanstha
+                    ? 'Please select grant and vacancy reason for every vacancy.'
+                    : 'Please select category, grant, and vacancy reason for every vacancy.');
 
                 return false;
             }
@@ -2174,7 +2244,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                 const schoolDetails = {};
                 const descriptors = [];
 
-                if (!sanctionsDate || !outwardNumber) {
+                if (!isMinoritySanstha && (!sanctionsDate || !outwardNumber)) {
                     alert('Enter the sanctions date and outward number.');
                     return;
                 }
@@ -2229,7 +2299,9 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                         throw new Error('Please select a valid period.');
                     }
 
-                    addDescriptor($('#saFormStep2 input[name="advApprovelFile"]')[0], 'advApprovelFile');
+                    if (!isMinoritySanstha) {
+                        addDescriptor($('#saFormStep2 input[name="advApprovelFile"]')[0], 'advApprovelFile');
+                    }
                     addDescriptor($('#saFormStep2 input[name="resolutionFile"]')[0], 'resolutionFile');
                     addDescriptor($('#saFormStep2 input[name="CADetailsFile"]')[0], 'CADetailsFile');
                     if (courtOrder === '1') {
@@ -2450,9 +2522,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
         });
 
 
- $(document).on('click', '.startApplication-open-already-published', function () {       
-
-       
+        $(document).on('click', '.startApplication-open-already-published', function () {       
             const caseId = $(this).data('id');
             let staffJson = $(this).attr('data-staffObject');   // raw JSON string
             let staffObject   = JSON.parse(staffJson)
@@ -2592,29 +2662,31 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                 let html = '';
 
                 $.each(vacancies, function (index, vacancy) {
+                    const categoryCell = isMinoritySanstha ? '' : `
+                        <td>
+                            <select
+                                class="form-select vacancy-published"
+                                data-vacancy-id="${vacancy.id}"
+                                data-school-level="${vacancy.school_level}">
+                                <option value="">श्रेणी निवडा </option>
+                                <option value="SC">SC</option>
+                                <option value="ST">ST</option>
+                                <option value="OBC">OBC</option>
+                                <option value="VJNT">VJNT</option>
+                                <option value="EWS">EWS </option>
+                                <option value="GENERAL">General</option>
+                            </select>
+                        </td>
+                    `;
 
                     html += `
-                        <tr>
+                        <tr data-vacancy-id="${vacancy.id}" data-school-level="${vacancy.school_level}">
                             <td class="vacancy-published111"
                                     data-vacancy-id="${vacancy.id}">${index + 1}</td>
                             <td>${vacancy.school_name}</td>
                             <td>${vacancy.udise_code}</td>
                             <td>${vacancy.post_name}</td> 
-                             <td>
-                                <select
-                                    class="form-select vacancy-published"
-                                    data-vacancy-id="${vacancy.id}"
-                                    data-school-level="${vacancy.school_level}">
-
-                                    <option value="">श्रेणी निवडा </option>
-                                    <option value="SC">SC</option>
-                                    <option value="ST">ST</option>
-                                    <option value="OBC">OBC</option>
-                                    <option value="VJNT">VJNT</option>
-                                    <option value="EWS">EWS </option>
-                                    <option value="GENERAL">General</option>
-                                </select>
-                            </td>                       
+                            ${categoryCell}
                         </tr>
                     `;
 
@@ -2632,41 +2704,28 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                 let isValid = true;
                                 
 
-                $('.vacancy-published').each(function () {
+                $('#plSelectedVacancyList tr').each(function () {
+                    const row = $(this);
+                    const categorySelect = row.find('.vacancy-published');
+                    const category = categorySelect.length ? categorySelect.val() : '';
 
-                    let vacancyId = $(this).data('vacancy-id');
-                    let udiseCode = $(this).data('udise-code');   
-                    let category = $(this).val();
-
-
-                    if (!category) {
-
+                    if (!isMinoritySanstha && !category) {
                         isValid = false;
-
-                        $(this).addClass('is-invalid');
-
+                        categorySelect.addClass('is-invalid');
                     } else {
-
-                        $(this).removeClass('is-invalid');
-
+                        categorySelect.removeClass('is-invalid');
                     }
 
-
-                        selectedData.push({
-                            vacancy_id: vacancyId,
-                            udise_code: udiseCode,
-                            category: category,
-                            school_level: $(this).data('school-level')
-                            });           
-
-                    
+                    selectedData.push({
+                        vacancy_id: row.data('vacancy-id'),
+                        category: category,
+                        school_level: row.data('school-level')
+                    });
 
                 });
 
-                 if (!isValid) {
-
+                if (!isValid) {
                     alert('Please select category for every vacancy.');
-
                     return false;
                 }
 
@@ -2680,10 +2739,20 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                 {
                   
                 let pl_remark = $('#pl_remark').val();
+                const approvalLetterFile = $('#pladvApprovelFile')[0].files[0];
+                const advertisementFile = $('#pladvertisementFile')[0].files[0];
+                if (!approvalLetterFile) {
+                    alert('कृपया जाहिरात मंजूरी पत्र अपलोड करा.');
+                    return;
+                }
                 let formData = new FormData();
 
                     formData.append('post_advertisement_id',$('#pl_basic_data').val());
                     formData.append('school_level', selectedData[0].school_level);
+                    formData.append('pladvApprovelFile', approvalLetterFile);
+                    if (advertisementFile) {
+                        formData.append('pladvertisementFile', advertisementFile);
+                    }
 
                     selectedData.forEach(function (item, index) {
                         formData.append(
@@ -2822,7 +2891,330 @@ document.addEventListener('input', function(e) {
 
 calculateTotal();
 
+
+ $(document).on('click', '.startApplication-open-single-published', function () {       
+            const caseId = $(this).data('id');
+            let staffJson = $(this).attr('data-staffObject');   // raw JSON string
+            let staffObject   = JSON.parse(staffJson)
+            currentMode = $(this).attr('data-mode'); 
+            currentAppId = staffObject.id; 
+            //console.log(staffObject);
+            currentStep = $(this).attr('app-step'); 
+            
+            if (currentStep < 2 || currentStep > 6) {
+                currentStep = 1;
+                
+            }
+            ng2g_id = staffObject.ng2g_id;
+
+            ng2g_id = Number(ng2g_id);
+
+            // handle NaN / null / empty
+            if (!Number.isFinite(ng2g_id)) {
+                ng2g_id = 0;
+            }                        
+            activatePLStep(currentStep);     
+                     
+            $('#sp_footerBox').show();
+            $('#sp_footerMsgBox').hide();    
+
+           $(document).trigger('startApplicationSinglePublished:openSlider', [caseId, staffObject]);
+        });
+
+        // Close slider
+        $(document).on('click', '.startApplicationSinglePublished-close-slider', function () {
+            $(document).trigger('startApplicationSinglePublished:closeSlider');
+        });
+
+        // Custom event handlers for Slider 2
+        $(document).on('startApplicationSinglePublished:openSlider', function (e, caseId, staffObject) {
+            loadSlDetails(caseId, staffObject);
+            $('#startApplicationSinglePublishedSlider').addClass('open').attr('aria-hidden', 'false');
+        });
+
+        $(document).on('startApplicationSinglePublished:closeSlider', function () {
+            activateSPStep(1);
+            $('#startApplicationSinglePublishedSlider').removeClass('open').attr('aria-hidden', 'true');
+        });
+
+function loadSlDetails(caseId,staffObject) {
+           
+            $('#staffId').val(staffObject.id);
+            $('#udiseNumber').text(staffObject.udise_code);
+            $('#schoolName').text(staffObject.school_name);
+            $('#appointmentDate').val(staffObject.date_of_joining);
+            empNameDetails = staffObject.post_name ;
+            $('#empNameDetails').html(empNameDetails);
+            $('#fullNamep').text(staffObject.fullName || '');
+            $('#mobilenumberp').text(staffObject.mobileNumber || '');
+
+          
+            let basicData = {
+                                "institution_code" : staffObject.sanstha_code,
+                                "institution_name" : staffObject.sanstha_name,
+                                "udise_code" : staffObject.udise_code,
+                                "school_name" : staffObject.school_name,
+                                "staff_name" : staffObject.teacher_name,
+                                "staff_type" : staffObject.post_type,
+                                "post_name" : staffObject.post_name,
+                                "aid_name" : staffObject.aid_name,
+                                "email" : staffObject.email,
+                                "mobile" : staffObject.mobile,
+                                "pay_scale" : staffObject.pay_scale,
+                                "subject_taught" : staffObject.subject_taught,
+                                "medium" : staffObject.medium,
+                                "fullName" : staffObject.fullName,
+                                "mobilenumber" : staffObject.mobileNumber,
+
+                            };
+            $("#sp_basic_data").val(JSON.stringify(basicData));          
+        }
+
+         function activateSPStep(step) {
+
+        console.log('Activating Step:', step);
+
+        // Hide all steps
+        $('#spStep1, #spStep2').addClass('d-none').hide();
+
+        // Show selected step
+        $('#spStep' + step).removeClass('d-none').show();
+
+        // Scroll slider body to top
+        $('#startApplicationSinglePublishedSlider .slide-body').scrollTop(0);
+    }
+
+      $(document).on('click', '#spCategoryBackBtn', function () {
+            activateSPStep(1);
+        });
+
+      $(document).on('click', '.view-vacancy-details', function (event) {
+            event.preventDefault();
+
+            const vacancy = {
+                id: $(this).data('vacancy-id'),
+                school_level: $(this).data('school-level'),
+                school_name: $(this).data('school-name'),
+                udise_code: $(this).data('udise-code'),
+                post_name: $(this).data('post-name')
+            };
+
+            renderCategorySPPublishedSlide([vacancy]);
+            activateSPStep(2);
+        });
+
+
+     $('#spFormStep1').on('submit', function(e) {
+
+                e.preventDefault();
+
+                    let selectedVacancies = [];
+
+                    $('#spFormStep1 .row-select:checked').each(function () {
+
+                        selectedVacancies.push({
+                            id: $(this).val(),
+                            school_level: $(this).data('school-level'),
+                            school_name: $(this).data('school-name'),
+                            udise_code: $(this).data('udise-code'),
+                            post_name: $(this).data('post-name')
+                        });
+
+                    });
+
+
+                    // No selection
+                    if (selectedVacancies.length === 0) {
+                        alert('कृपया किमान एक पद निवडा (Please select at least one post)');
+                        return;
+                    }
+
+                 console.log('Selected Vacancies:', selectedVacancies);
+
+
+                // Build second slide
+                renderCategorySPPublishedSlide(selectedVacancies);
+
+                // Move Step 1 -> Step 2
+                activateSPStep(2);
+
+                return false;
+            });
+
+
+ function renderCategorySPPublishedSlide(vacancies)
+            {
+                let html = '';
+
+                $.each(vacancies, function (index, vacancy) {
+
+                    html += `
+                        <tr>
+                            <td class="vacancy-published111"
+                                    data-vacancy-id="${vacancy.id}">${index + 1}</td>
+                            <td>${vacancy.school_name}</td>
+                            <td>${vacancy.udise_code}</td>
+                            <td>${vacancy.post_name}</td> 
+                             <td>
+                                <select
+                                    class="form-select vacancy-single-published"
+                                    data-vacancy-id="${vacancy.id}"
+                                    data-school-level="${vacancy.school_level}">
+
+                                    <option value="">श्रेणी निवडा </option>
+                                    <option value="SC">SC</option>
+                                    <option value="ST">ST</option>
+                                    <option value="OBC">OBC</option>
+                                    <option value="VJNT">VJNT</option>
+                                    <option value="EWS">EWS </option>
+                                    <option value="GENERAL">General</option>
+                                </select>
+                            </td>                       
+                        </tr>
+                    `;
+
+                });
+
+                $('#spSelectedVacancyList').html(html);          
+
+            }
+
+    $('#spFormStep2').submit(function(e) {
+                e.preventDefault();
+
+                let selectedData = [];
+                let isValid = true;
+                                
+
+                $('.vacancy-single-published').each(function () {
+
+                    let vacancyId = $(this).data('vacancy-id');
+                    let udiseCode = $(this).data('udise-code');   
+                    let category = $(this).val();
+
+
+                    if (!category) {
+
+                        isValid = false;
+
+                        $(this).addClass('is-invalid');
+
+                    } else {
+
+                        $(this).removeClass('is-invalid');
+
+                    }
+
+
+                        selectedData.push({
+                            vacancy_id: vacancyId,
+                            udise_code: udiseCode,
+                            category: category,
+                            school_level: $(this).data('school-level')
+                            });           
+
+                    
+
+                });
+
+                 if (!isValid) {
+
+                    alert('Please select category for every vacancy.');
+
+                    return false;
+                }
+
+                                  
+                submitVacancySinglepublish(selectedData);
+
+        });     
+        
+        
+          function submitVacancySinglepublish(selectedData)
+                {
+                  
+                let sp_remark = $('#sp_remark').val();
+                let formData = new FormData();
+                const approvalLetterFile = $('#spFormStep2 input[name="advApprovelFile"]')[0].files[0];
+                const advertisementFile = $('#spFormStep2 input[name="advertisementFile"]')[0].files[0];
+
+                if (!approvalLetterFile || !advertisementFile) {
+                    alert('कृपया जाहिरात मंजूरी पत्र आणि जाहिरात PDF अपलोड करा.');
+                    return;
+                }
+
+                    formData.append('post_advertisement_id',$('#sp_basic_data').val());
+                    formData.append('school_level', selectedData[0].school_level);
+                    formData.append('advApprovelFile', approvalLetterFile);
+                    formData.append('advertisementFile', advertisementFile);
+
+                    selectedData.forEach(function (item, index) {
+                        formData.append(
+                            `vacancies[${index}][vacancy_id]`,
+                            item.vacancy_id
+                        );
+
+                          formData.append(
+                            `vacancies[${index}][category]`,
+                            item.category
+                        );
+                    });
+
+                    formData.append('remarks',pl_remark);                   
+                    formData.append('action','publish');              
+
+                        // Debug
+                        for (let pair of formData.entries()) {
+                            console.log(pair[0], pair[1]);
+                        }
+
+
+                   $.ajax({
+                        url: '<?php echo $this->Url->build(['prefix' => 'Recruit',"controller" => "Sanstha", "action" => "processVacacySinglePublish"]); ?>',
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        headers: {
+                            'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content') 
+                        },
+                        beforeSend: function () {
+                            $('#spSubmitBtn_step6')
+                                .prop('disabled', true)
+                                .html(
+                                    '<i class="fas fa-spinner fa-spin"></i> Saving...'
+                                );
+
+                        },
+                        success: function(response) {
+                            console.log(response);
+                            //alert(response.message);
+                            if(response.success){
+                                ng2g_id = response.id;
+                                alert(response.message);
+                                if(response.success){
+                                    location.reload();
+                                }
+                            }
+                            // Handle success
+                        },
+                        error: function(xhr, status, error) {
+                            let message = 'Unable to submit application.';
+
+                            if (xhr.responseJSON && xhr.responseJSON.message) {
+                                message = xhr.responseJSON.message;
+                            }
+
+                            alert(message);
+                            $('#spSubmitBtn_step6')
+                                .prop('disabled', false)
+                                .html('<i class="bi bi-send-check"></i> अर्ज सबमिट करा');
+
+                        }
+                    });
+
+
+
+
+                }
 </script>
-
-
-
