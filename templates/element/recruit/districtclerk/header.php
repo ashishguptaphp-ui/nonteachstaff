@@ -76,6 +76,16 @@ function isActiveMenu($controller, $action, $currentController, $currentAction, 
               ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "DistrictClerk", "action" => "staffSeniorityList"]); ?>"><i class="fas fa-users me-1"></i> वैयक्तिक मान्यता</a>
           </li>
           
+           <li class="nav-item">
+            <a class="nav-link <?= isActiveMenu(
+                  'DistrictClerk',
+                  'shalarthStaffList',
+                  $currentController,
+                  $currentAction,
+                  $currentPrefix
+              ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "DistrictClerk", "action" => "shalarthStaffList"]); ?>"><i class="fas fa-users me-1"></i> 📊 शालार्थ मान्यता</a>
+          </li>
+
           <li class="nav-item ms-auto"> <a class="nav-link text-warning" href="<?= $this->Url->build(["controller" => "Recruit", "action" => "logout"]); ?>">
                   <i class="fas fa-sign-out-alt me-1"></i> बाहेर पडा (Logout)
               </a>

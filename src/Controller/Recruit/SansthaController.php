@@ -4167,7 +4167,42 @@ public function saveStaffOnboarding()
 
                         <hr/>                        
                     </div>'; 
-                    
+         if ($appointmentData["shalarth_status"] == 1) {           
+         $html .=' <div class="pdf-field">
+                        <h3 class="section-title">वैयक्तिक मान्यता आदेश</h3>
+                                    
+                        <div class="row mt-3">
+                            <div class="col-md-2 mt-2">
+                                <label for="orderFile" class="form-label english-label">
+                                  आदेश
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-2" >
+                                '.$this->getdocumentFileLink($appointmentData['staff_onboarding_documents'],'individual_order').'
+                            </div>   
+                            <div class="col-md-2 mt-2">
+                                <label for="" class="form-label marathi-label">
+                                  आदेश तारीख
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-2" >
+                                '.date('d-m-Y', strtotime($appointmentData['individual_order_date'])).'
+                           
+                            </div>   
+                             <div class="col-md-2 mt-2">
+                                <label for="" class="form-label marathi-label">
+                                  आदेश क्रमांक
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-2" >
+                                '.$appointmentData['individual_order_no'].'                           
+                            </div>                         
+                        </div>
+
+                        <hr/>                        
+                    </div>';               
+
+         }            
                     
           if (!in_array((int)$Sanstha->minority_sanstha, [2, 3], true)){
                     $rosterValue = ($appointmentData['roster']==true)?'Yes':'No';
