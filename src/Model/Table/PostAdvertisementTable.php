@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Model\Table;
 
 use Cake\ORM\Table;
+use Cake\Log\Log;
 
 class PostAdvertisementTable extends Table
 {
@@ -185,13 +186,15 @@ class PostAdvertisementTable extends Table
                     });
 
         if ($districtCode !== null) {
-            $query->innerJoin(
+            $query->leftJoin(
                         ['Sansthas' => 'sansthas'],
                         'Sansthas.code = PostAdvertisement.institution_code'
                     )
                     ->where(['Sansthas.district_code' => $districtCode]);
         }
 
+     
+    
         return $query->all();
     }
 

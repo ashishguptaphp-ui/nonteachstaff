@@ -66,7 +66,7 @@ function isActiveMenu($controller, $action, $currentController, $currentAction, 
               ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "DistrictSuperintendent", "action" => "staffSeniorityList"]); ?>"><i class="fas fa-users me-1"></i>  वैयक्तिक मान्यता</a>
           </li>
 
-             <li class="nav-item">
+          <li class="nav-item">
             <a class="nav-link <?= isActiveMenu(
                   'DistrictSuperintendent',
                   'shalarthStaffList',

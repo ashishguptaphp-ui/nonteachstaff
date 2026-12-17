@@ -3026,6 +3026,7 @@ if ($courtorderDate) {
             'SECONDARY' => 'secondary',
             'HS' => 'higher_secondary',
             'HIGHER_SECONDARY' => 'higher_secondary',
+            's' => 'secondary',
         ][$schoolLevel] ?? null;
     }
 
@@ -6059,6 +6060,12 @@ public function processVacacySinglePublish(){
         $districts = $districtTable->find()->all();
         $regionTable = TableRegistry::getTableLocator()->get('Regions');
         $regions = $regionTable->find()->all();
+
+        $user = $this->request->getAttribute('identity');
+        $fullName = $this->request->getAttribute('identity')?->get('full_name');
+        $mobileNumber = $this->request->getAttribute('identity')?->get('mobile');
+        $minority_sanstha = $user->Sanstha->minority_sanstha;
+        $sanstha_minority_name = $user->Sanstha->sanstha_minority_name;
        
         $this->Authorization->skipAuthorization();
         $this->viewBuilder()->setLayout('recruit-sanstha');
@@ -6137,6 +6144,7 @@ public function processVacacySinglePublish(){
         $this->set('postKey', $postKey);
         $this->set('payScales', $payScalesDetails);
         $this->set('matrimonial', $matrimonial);
+        $this->set('minority_sanstha', $minority_sanstha);
 
     }
 
@@ -6196,6 +6204,8 @@ public function saveShalarthStaffOnboarding()
                 'message' => 'Enter a valid appointment date on or after the Sanstha date.',
             ], 400);
         }
+
+       
 
         $staffId = filter_var($data['staffId'] ?? null, FILTER_VALIDATE_INT);
         if ($staffId === false || $staffId < 1) {
@@ -6329,6 +6339,13 @@ public function saveShalarthStaffOnboarding()
                         : null,
                     'individual_order_no' => $data['IndividualaadeshNo'] ?? null,
                     'shalarth_status' => 1,
+                    'compassionate_appointment' => $data['compassionateAppointment'] ?? 0,
+                    'institution_additional_type' => $data['institutionAdditionalType'] ?? 0,
+                    'minority_certificate_date' => $data['minorityCertificateDate'] ?? null,
+                    'minority_certificate_no' => $data['minorityCertificateNo'] ?? null,
+                    'vacancy_reason' => $data['vacancyReason'] ?? null,
+                    'compassionate_appointment_requested' => $data['compassionateAppointmentRequested'] ?? 0,
+                    
                 ]);
 
                 $schemaColumns = $appointmentsTable->getSchema()->columns();
@@ -6379,7 +6396,9 @@ public function saveShalarthStaffOnboarding()
                     'periodFile' => 'periodFile',
                     'period2324File' => 'period2324File',
                     'individualOrderFile' => 'individual_order',
-
+                    'minorityCertificateFile' => 'minority_certificate',
+                    'compassionateAppointmentFile' => 'compassionate_appointment',
+                    'institutionAdditionalTypeFile' => 'institution_additional_type',
                 ];
 
 

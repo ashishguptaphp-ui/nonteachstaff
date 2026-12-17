@@ -57,5 +57,12 @@ class StaffOnboardingAppointment extends Entity
         'shalarth_status' => true,
         'individual_order_date' => true,   
         'individual_order_no' => true,
+        'compassionate_appointment_requested' => true,
+        'vacancy_reason '=> true,
+        'institution_additional_type' => true,
+        'compassionate_appointment' => true,
+        'minority_certificate_date' => true,
+        'minority_certificate_no' => true,
+        
     ];
 }

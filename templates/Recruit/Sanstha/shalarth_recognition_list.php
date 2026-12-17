@@ -566,6 +566,80 @@
         border: 1px solid #cbd5e0;
         border-radius: 6px;
     }
+
+    .institution-answers-grid {
+        display: grid;
+        grid-template-columns: minmax(220px, 0.8fr) repeat(2, minmax(0, 1.1fr));
+        gap: 14px;
+        align-items: stretch;
+    }
+
+    .institution-answer-card {
+        min-width: 0;
+        margin: 0;
+        padding: 14px;
+        border: 1px solid #dce5ef;
+        border-radius: 10px;
+        background: #f8fafc;
+    }
+
+    .institution-answer-label {
+        display: block;
+        margin-bottom: 12px;
+        line-height: 1.5;
+    }
+
+    .institution-answer-card select {
+        min-height: 44px;
+    }
+
+    .institution-radio-question legend {
+        float: none;
+        width: auto;
+        padding: 0;
+    }
+
+    .institution-answer-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .institution-answer-option {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 8px 14px;
+        border: 1px solid #d4dce6;
+        border-radius: 8px;
+        background: #fff;
+        color: #2c3e50;
+        cursor: pointer;
+        font-weight: 500;
+    }
+
+    .institution-answer-option input[type="radio"] {
+        appearance: auto;
+        width: 17px;
+        height: 17px;
+        flex: 0 0 auto;
+        margin: 0;
+        accent-color: #0b5ed7;
+        cursor: pointer;
+    }
+
+    @media (max-width: 991.98px) {
+        .institution-answers-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .institution-answers-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
 </style>
 
     <style>
@@ -641,7 +715,7 @@
                                                                
                             }else{
                                  echo "<button class='btn btn-primary badge bg-purple text-light action-ud startApplication-open-transfer' data-mode='2' app-step='1'  data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ."' data-id=''>
-                                                                        कर्मचारी भरती व रुजू प्रक्रिया
+                                                                        शालार्थ मान्यता प्रक्रिया
                                                                     </button>";
                             } 
                            
@@ -694,7 +768,29 @@
                     </form><form>-->
                     <input type="hidden" value="" name="staffId" id="staffId">
                     <div class="section">
-                        <div class="section-title">👤 <span id="empNameDetails"></span></div>
+                        <div class="section-title d-flex justify-content-between align-items-center">
+
+                            <!-- Left side: Employee Name -->
+                            <div>
+                                👤 <span id="empNameDetails"></span>
+                            </div>
+
+                            <!-- Right side: Sanstha Type -->
+                            <div>
+                                <?php if ($sanstha["minority_sanstha"] == 2 || $sanstha["minority_sanstha"] == 3): ?>
+                                    <span class="badge rounded-pill bg-success">
+                                        Minority Sanstha (<?= h($sanstha["sanstha_minority_name"]); ?>)
+                                    </span>
+                                <?php else: ?>
+                                    <span class="badge rounded-pill bg-warning text-dark">
+                                        Non-Minority Sanstha
+                                    </span>
+                                <?php endif; ?>
+                            </div>
+
+                        </div>
+                    </div>
+                         
                         <input type="hidden" id="appointmentDate" name="appointmentDate" class="form-control">
                         <div class="row mb-2">
                             <div class="col-md-3">
@@ -703,13 +799,7 @@
                             <div class="col-md-6">                            
                                 <label for="institutionName" class="form-label marathi-label">संस्थेचे नाव <span class="english-label">(Institution Name)</span> &rarr; <span class="txtval"><?= h($sanstha["name"]) ?></span></label> 
                             </div>
-                             <div class="col-md-3">                            
-                                <?php if($sanstha["minority_sanstha"]==2 || $sanstha["minority_sanstha"] == 3): ?>
-                                    <span class="badge rounded-pill bg-success">Minority Sanstha (<?php echo h($sanstha["sanstha_minority_name"]); ?>)</span>
-                                 <?php else: ?>    
-                                    <span class="badge rounded-pill bg-warning text-dark">Non-Minority Sanstha</span>
-                                <?php endif; ?>
-                            </div>
+                           
                         </div>
                     </div>
                     <div class="row mb-2">
@@ -727,7 +817,131 @@
                        
                     </div>
                                
-                      <div class="row mb-3">
+                     
+                      
+                    </div> 
+
+                    <div class="pdf-field mb-3">
+                        <div class="institution-answers-grid">
+                            <div class="institution-answer-card">
+                                <label class="form-label marathi-label required-field institution-answer-label" for="vacantReason">
+                                    पद रिक्त होण्याची कारणे
+                                </label>
+                                <select id="vacantReason" data-vacancy-id="" name="vacancy_reason "  class="form-select vacant-reason" required>
+                                    <option value="">-- निवडा --</option>
+                                    <option value="1">सेवानिवृत्ती (Retirement)</option>
+                                    <option value="2">बदली (Transfer)</option>
+                                    <option value="3">सेवासमाप्ती / बडतर्फी</option>
+                                    <option value="4">नवीन पदनिर्मिती</option>
+                                    <option value="5">मृत्यू (Death)</option>
+                                    <option value="6">पदोन्नती (Promotion)</option>
+                                </select>
+                            </div>
+
+                            <fieldset class="institution-answer-card institution-radio-question">
+                                <label class="form-label required-field institution-answer-label">
+                                    आपल्या संस्थेमध्ये कनिष्ठ लिपिक (Junior Clerk) हे पद अतिरिक्त आहे का?
+                                </label>
+                                <div class="institution-answer-options">
+                                    <label class="institution-answer-option" for="juniorClerkAdditionalYes">
+                                        <input type="radio" id="juniorClerkAdditionalYes" name="institution_additional_type" value="1" onchange="hideDiv('institutionReqDiv');hideBtn('saSubmitBtn_step6')">
+                                        <span>होय</span>
+                                    </label>
+                                    <label class="institution-answer-option" for="juniorClerkAdditionalNo">
+                                        <input type="radio" id="juniorClerkAdditionalNo" name="institution_additional_type" value="0" onchange="showDiv('institutionReqDiv');showBtn('saSubmitBtn_step6')">
+                                        <span>नाही</span>
+                                    </label>
+
+                                    <div id="institutionReqDiv" class="transfer-section">                        
+                                    <div class="row mb-3">                                                         
+                                        <div class="col-md-12">
+                                            <input type="file" id="institutionAdditionalTypeFile" name="institutionAdditionalTypeFile" class="form-control file-upload-check" accept=".pdf">
+                                        </div>
+                                    </div>                    
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="institution-answer-card institution-radio-question">
+                                <label class="form-label marathi-label required-field institution-answer-label">
+                                    आपल्या संस्थेमध्ये अनुकंपा तत्त्वावर नियुक्ती करण्याची मागणी करण्यात आली आहे का?
+                                </label>
+                                <div class="institution-answer-options">
+                                    <label class="institution-answer-option" for="compassionateAppointmentYes">
+                                        <input type="radio" id="compassionateAppointmentYes" name="compassionate_appointment" value="1" required onchange="hideDiv('compassionateReqDiv');hideBtn('saSubmitBtn_step6')">
+                                        <span>होय</span>
+                                    </label>
+                                    <label class="institution-answer-option" for="compassionateAppointmentNo">
+                                        <input type="radio" id="compassionateAppointmentNo" name="compassionate_appointment" value="0" onchange="showDiv('compassionateReqDiv');showBtn('saSubmitBtn_step6')">
+                                        <span>नाही</span>
+                                    </label>
+
+                                    <div id="compassionateReqDiv" class="transfer-section">                        
+                                    <div class="row mb-3">                                                         
+                                        <div class="col-md-12">
+                                            <input type="file" id="compassionateAppointmentFile" name="compassionateAppointmentFile" class="form-control file-upload-check" accept=".pdf">
+                                        </div>
+                                    </div>                    
+                                    </div>
+
+                                </div>
+                            </fieldset>
+                        </div>
+                    </div>
+                   
+ <?php if (in_array((string)$minority_sanstha, ['2', '3'], true)): ?>
+                     <div class="pdf-field">
+                        <h3 class="section-title">Minority certficate</h3>
+                      
+                          <div class="row mt-3">
+                            <div class="col-md-2 mt-2">
+                                <label for="minorityCertificateFile" class="form-label marathi-label required-field">
+                                  आदेश
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-3">
+                                <input type="file" id="minorityCertificateFile" name="minorityCertificateFile" class="form-control file-upload-check" accept=".pdf" required>
+                            </div>
+
+                            <div class="col-md-1 mt-1">
+                                <label for="IndividualaadeshDate" class="form-label marathi-label required-field">
+                                  तारीख
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-3">
+                                <input type="date" id="minority_certificate_date" name="minority_certificate_date" class="form-control" required>      
+                            </div>  
+
+                            <div class="col-md-3">
+                                <input type="text" id="minority_certificate_no" name="minority_certificate_no" class="form-control" placeholder="जावक क्रमांक">      
+                            </div> 
+                        </div>
+                    </div> 
+
+
+                    <div class="pdf-field">
+                        <label class="form-label marathi-label required-field institution-answer-label">
+                                    सदर शाळा यापूर्वी बिगर-अल्पसंख्याक संस्थेच्या व्यवस्थापनाखाली होती व आता सदर संस्थेकडून हस्तांतरित झाली आहे काय?
+                        </label>
+
+                         <div class="institution-answer-options">
+                                    <label class="institution-answer-option" for="compassionateAppointmentYes">
+                                        <input type="radio" id="compassionateAppointmentYes" name="compassionate_appointment_requested" value="1" required >
+                                        <span>होय</span>
+                                    </label>
+                                    <label class="institution-answer-option" for="compassionateAppointmentNo">
+                                        <input type="radio" id="compassionateAppointmentNo" name="compassionate_appointment_requested" value="0" >
+                                        <span>नाही</span>
+                                    </label>
+
+                                </div>
+
+                     </div>    
+<?php endif; ?>
+
+                    <div>
+
+                     <div class="row mb-3">
                          <div class="col-md-3">
                             <label for="headmastername " class="form-label marathi-label required-field">मुख्याध्यापक</label>
                             <input type="text"
@@ -766,9 +980,12 @@
                                     required>
                             
                         </div>
-                      
-                    </div> 
-                   
+                        
+                    </div>
+
+
+
+                    
                     <div class="row mb-3">
                         <div class="col-md-3">
                             <label for="candidate_firstname" class="form-label marathi-label required-field">उमेदवाराचे पहिले नाव </label>
@@ -1213,7 +1430,7 @@
                         <hr/>                        
                     </div> 
 
-                        <div class="pdf-field">
+                    <div class="pdf-field">
                         <h3 class="section-title">वैयक्तिक मान्यता आदेश</h3>
                       
                           <div class="row mt-3">
@@ -1302,6 +1519,8 @@
                         
                     
                     <!-- Submit Button -->
+                    
+
                     <div class="form-section">
                         <div class="form-check mb-4">
                             <input class="form-check-input" type="checkbox" id="declaration" required>
@@ -1361,83 +1580,6 @@
 <?php echo $this->element('recruit/sanstha/view') ?>
 
 
-<!-- Slide Panel for Correction Form -->
-<div id="correctionApplicationSlider" class="slide-panel" aria-hidden="true" style="border:3px solid #537895;">
-     <!-- Header -->
-    <div class="slide-header d-flex justify-content-between align-items-center">
-        <div style="width:100%;">
-            <h5 class="mb-0"><i class="fas fa-arrow-trend-up me-1"></i> Non-Grant → Aided Transfer <div class="text-muted" style="float:right;color:#fff !important;font-size:12px;margin-right:50px;">Staff Name: <span id="empName"></span></div></h5>
-            <!--<small class="text-muted">Case ID: <span id="caseId"></span></small>-->
-            
-           
-        </div>
-        <button class="btn btn-sm btn-outline-danger correctionApplication-close-slider">X</button>
-    </div>
-
-    <!-- Body -->
-    <div class="slide-body">
-        <div class="form-container">
-           
-            
-               
-               
-                    <!--
-                        <button type="submit" class="btn btn-lg btn-primary w-100">Submit</button>
-                
-                    </form><form>-->
-                    <input type="hidden" value="" name="staffId" id="staffId">
-                    <div class="section">
-                        <div class="section-title">👤 <span id="empNameDetails"></span></div>
-                        <input type="hidden" id="appointmentDate" name="appointmentDate" class="form-control">
-                        <div class="row mb-2">
-                            <div class="col-md-3">
-                                <label for="institutionCode" class="form-label marathi-label">संस्था कोड <span class="english-label">(Institution Code)</span> &rarr; <span class="txtval"><?= h($user["username"]) ?></span></label>                            
-                            </div>
-                            <div class="col-md-9">                            
-                                <label for="institutionName" class="form-label marathi-label">संस्थेचे नाव <span class="english-label">(Institution Name)</span> &rarr; <span class="txtval"><?= h($sanstha["name"]) ?></span></label> 
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row mb-2">
-                        <div class="col-md-3">
-                            <label for="udiseNumber" class="form-label marathi-label">UDISE क्रमांक 
-                                <span class="english-label">(UDISE Code)</span> &rarr; <span class="txtval" id="udiseNumber">  
-                                    </span></label> 
-                        </div>
-                    
-                        <div class="col-md-9">
-                            <label for="schoolName" class="form-label marathi-label">शाळेचे नाव 
-                                <span class="english-label">(School Name)</span> &rarr; <span class="txtval" id="schoolName"></span></label> 
-                        </div>                  
-                        
-                        <!-- 1.1 शाळेचे ठिकाण -->
-                        <div class="col-md-12">
-                            <label for="schoolLocation" class="form-label marathi-label">शाळेचे ठिकाण <span class="english-label">(School Location)</span> &rarr; <span class="txtval" id="schoolLocation"></span></label> 
-                        </div>
-                    </div>
-
-
-
-                    <form id="correctionForm" enctype="multipart/form-data"></form>
-                    
-           
-        </div>
-
-    </div>
-
-    <!-- Footer -->
-    <div class="slide-footer text-end">
-         <div class="row" id="sa_footerBox">
-            <div id="sa_footerMsgBox"></div>
-            <div class="col-md-12" style="text-align: right;">
-                <button class="btn btn-danger btn-sm correctionApplication-close-slider">Close</button>
-            </div>
-            
-        </div>
-    </div>
-
-</div>
-
 
 <!-- Return Application Slide Panel -->
 <div id="returnApplicationSlider" class="slide-panel" aria-hidden="true" style="border:3px solid #537895;">
@@ -1472,7 +1614,7 @@
 
 <script>
 $(document).ready(function(){
-
+   
     $(document).on('change', '.file-upload-check', function () {
         const file = this.files[0];
         const maxSize = 2 * 1024 * 1024; // 2 MB
@@ -2217,6 +2359,8 @@ console.log("Category from AJAX: " + d);
         var staffOnboardingSubmitInProgress = false;
         $('#saFormStep1').on('submit', function(e) {
             e.preventDefault();
+          
+
             if (staffOnboardingSubmitInProgress) {
                 return;
             }

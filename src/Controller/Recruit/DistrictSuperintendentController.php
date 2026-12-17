@@ -1516,7 +1516,7 @@ $soaSubquery = $this->fetchTable('StaffOnboardingAppointments')
     }
     
 
-       public function shalarthStaffList()
+    public function shalarthStaffList()
     {
       
         $mnp_npTable = TableRegistry::getTableLocator()->get('MnpNps');
