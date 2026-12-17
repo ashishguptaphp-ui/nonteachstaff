@@ -844,11 +844,11 @@
                                 </label>
                                 <div class="institution-answer-options">
                                     <label class="institution-answer-option" for="juniorClerkAdditionalYes">
-                                        <input type="radio" id="juniorClerkAdditionalYes" name="institution_additional_type" value="1" onchange="hideDiv('institutionReqDiv');hideBtn('saSubmitBtn_step6')">
+                                        <input type="radio" id="juniorClerkAdditionalYes" name="institution_additional_type" value="1" onchange="hideDiv('institutionReqDiv');updateSaSubmitButton()">
                                         <span>होय</span>
                                     </label>
                                     <label class="institution-answer-option" for="juniorClerkAdditionalNo">
-                                        <input type="radio" id="juniorClerkAdditionalNo" name="institution_additional_type" value="0" onchange="showDiv('institutionReqDiv');showBtn('saSubmitBtn_step6')">
+                                        <input type="radio" id="juniorClerkAdditionalNo" name="institution_additional_type" value="0" onchange="showDiv('institutionReqDiv');updateSaSubmitButton()">
                                         <span>नाही</span>
                                     </label>
 
@@ -868,11 +868,11 @@
                                 </label>
                                 <div class="institution-answer-options">
                                     <label class="institution-answer-option" for="compassionateAppointmentYes">
-                                        <input type="radio" id="compassionateAppointmentYes" name="compassionate_appointment" value="1" required onchange="hideDiv('compassionateReqDiv');hideBtn('saSubmitBtn_step6')">
+                                        <input type="radio" id="compassionateAppointmentYes" name="compassionate_appointment" value="1" required onchange="hideDiv('compassionateReqDiv');updateSaSubmitButton()">
                                         <span>होय</span>
                                     </label>
                                     <label class="institution-answer-option" for="compassionateAppointmentNo">
-                                        <input type="radio" id="compassionateAppointmentNo" name="compassionate_appointment" value="0" onchange="showDiv('compassionateReqDiv');showBtn('saSubmitBtn_step6')">
+                                        <input type="radio" id="compassionateAppointmentNo" name="compassionate_appointment" value="0" onchange="showDiv('compassionateReqDiv');updateSaSubmitButton()">
                                         <span>नाही</span>
                                     </label>
 
@@ -1768,6 +1768,20 @@ $(document).ready(function(){
         const areaBtn = document.getElementById(btn);
         areaBtn.style.display =  "none";
     } 
+
+    function updateSaSubmitButton() {
+        const juniorClerkAnswer = document.querySelector('input[name="institution_additional_type"]:checked');
+        const compassionateAnswer = document.querySelector('input[name="compassionate_appointment"]:checked');
+        const submitButton = document.getElementById('saSubmitBtn_step6');
+
+        submitButton.style.display =
+            (juniorClerkAnswer && juniorClerkAnswer.value === '1') ||
+            (compassionateAnswer && compassionateAnswer.value === '1')
+                ? 'none'
+                : '';
+    }
+
+    updateSaSubmitButton();
 </script>
 
 <script>  

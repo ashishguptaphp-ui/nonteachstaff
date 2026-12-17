@@ -2507,6 +2507,7 @@ if ($courtorderDate) {
         $sanctions_date = $data['sanctions_date'] ?? null;
         $outward_number = $data['outward_number'] ?? null;
 
+        if (!$isMinoritySanstha) {
         if (
             !is_string($sanctions_date) ||
             !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $sanctions_date) ||
@@ -2519,6 +2520,7 @@ if ($courtorderDate) {
             trim($outward_number) === ''
         ) {
             return $this->advertisementJsonResponse(['success' => false, 'message' => 'Enter a valid sanctions date and outward number.'], 400);
+        }
         }
          
 
