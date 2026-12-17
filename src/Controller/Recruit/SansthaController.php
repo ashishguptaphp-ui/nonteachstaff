@@ -3825,6 +3825,14 @@ public function saveStaffOnboarding()
        
         $casteCategoriesTable = TableRegistry::getTableLocator()->get('CasteCategories');
 
+        $vacancyReasons = [
+                1 => 'सेवानिवृत्ती (Retirement)',
+                2 => 'बदली (Transfer)',
+                3 => 'सेवासमाप्ती / बडतर्फी',
+                4 => 'नवीन पदनिर्मिती',
+                5 => 'मृत्यू (Death)',
+                6 => 'पदोन्नती (Promotion)',
+            ];
         // Get Original Category
         $originalCategory = null;
         if (!empty($appointmentData['original_category'])) {
@@ -3939,15 +3947,58 @@ public function saveStaffOnboarding()
                                 </label>
                                 <div class="institution-answer-options">
                                     <label class="institution-answer-option" for="vacantReason">
-                                        <span>'.$appointmentData['vacancy_reason'].'</span>
+                                        <span>'.$vacancyReasons[$appointmentData['vacancy_reason']].'</span>
                                     </label>
+                                </div>                           
                             </div>
-
-  
-
-                           
                         </div>
                     </div>';
+
+        $institution_additional_type = ($appointmentData['institution_additional_type']==1)?'होय':'नाही';
+        
+        if($appointmentData['institution_additional_type']!==1) {
+            $institution_additional_file = '  <div class="col-md-2" >
+                                        '.$this->getdocumentFileLink($appointmentData['staff_onboarding_documents'],'institution_additional_type').'
+                                 </div>   ';
+        }else{
+            
+            $institution_additional_file = 'ssssss';
+        }
+         $html .=' <fieldset class="institution-answer-card institution-radio-question">
+                                <label class="form-label  institution-answer-label">
+                                    आपल्या संस्थेमध्ये  हे पद अतिरिक्त आहे का
+                                </label>
+                                <div class="institution-answer-options">
+                                    '.$institution_additional_type.'<br>
+                                                           
+                                    '.$institution_additional_file.'                
+                                   
+                                </div>
+                            </fieldset>';           
+
+       
+        $compassionate_appt_requested = ($appointmentData['compassionate_appointment']==1)?'होय':'नाही';
+       
+
+        if($appointmentData['compassionate_appointment']!==1) {
+            $compassionate_appt_file = '  <div class="col-md-2" >
+                                        '.$this->getdocumentFileLink($appointmentData['staff_onboarding_documents'],'compassionate_appointment').'
+                                 </div>   ';
+        }else{
+            
+            $compassionate_appt_file = '';
+        }
+         $html .=' <fieldset class="institution-answer-card institution-radio-question">
+                                <label class="form-label  institution-answer-label">
+                                    आपल्या संस्थेमध्ये अनुकंपा तत्त्वावर नियुक्ती करण्याची मागणी करण्यात आली आहे का
+                                </label>
+                                <div class="institution-answer-options">
+                                    '.$compassionate_appt_requested.'<br>
+                                                           
+                                    '.$compassionate_appt_file.'                
+                                   
+                                </div>
+                            </fieldset>';    
 
          $html .=' <div class="pdf-field">
                         <h3 class="section-title">Minority certificate</h3>
@@ -6159,6 +6210,15 @@ public function processVacacySinglePublish(){
         $minority_sanstha = $user->Sanstha->minority_sanstha;
         $sanstha_minority_name = $user->Sanstha->sanstha_minority_name;
        
+        $vacancyReasons = [
+                1 => 'सेवानिवृत्ती (Retirement)',
+                2 => 'बदली (Transfer)',
+                3 => 'सेवासमाप्ती / बडतर्फी',
+                4 => 'नवीन पदनिर्मिती',
+                5 => 'मृत्यू (Death)',
+                6 => 'पदोन्नती (Promotion)',
+            ];
+
         $this->Authorization->skipAuthorization();
         $this->viewBuilder()->setLayout('recruit-sanstha');
 
@@ -6237,7 +6297,7 @@ public function processVacacySinglePublish(){
         $this->set('payScales', $payScalesDetails);
         $this->set('matrimonial', $matrimonial);
         $this->set('minority_sanstha', $minority_sanstha);
-
+        $this->set('vacancyReasons', $vacancyReasons);
     }
 
 
