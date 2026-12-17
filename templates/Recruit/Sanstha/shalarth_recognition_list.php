@@ -827,7 +827,7 @@
                                 <label class="form-label marathi-label required-field institution-answer-label" for="vacantReason">
                                     पद रिक्त होण्याची कारणे
                                 </label>
-                                <select id="vacantReason" data-vacancy-id="" name="vacancy_reason "  class="form-select vacant-reason" required>
+                                <select id="vacantReason" data-vacancy-id="" name="vacancy_reason"  class="form-select vacant-reason" required>
                                     <option value="">-- निवडा --</option>
                                     <option value="1">सेवानिवृत्ती (Retirement)</option>
                                     <option value="2">बदली (Transfer)</option>
