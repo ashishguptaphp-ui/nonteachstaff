@@ -6363,11 +6363,11 @@ public function saveShalarthStaffOnboarding()
                         : null,
                     'individual_order_no' => $data['IndividualaadeshNo'] ?? null,
                     'shalarth_status' => 1,
-                    'compassionate_appointment' => $data['compassionateAppointment'] ?? 0,
+                    'compassionate_appointment' => $data['compassionate_appointment'] ?? 0,
                     'institution_additional_type' => $data['institutionAdditionalType'] ?? 0,
-                    'minority_certificate_date' => $data['minorityCertificateDate'] ?? null,
-                    'minority_certificate_no' => $data['minorityCertificateNo'] ?? null,
-                    'vacancy_reason' => $data['vacancyReason'] ?? null,
+                    'minority_certificate_date' => $data['minority_certificate_date'] ?? null,
+                    'minority_certificate_no' => $data['minority_certificate_no'] ?? null,
+                    'vacancy_reason' => $data['vacancy_reason'] ?? null,
                     'compassionate_appt_requested' => $data['compassionate_appointment_requested']
                         ?? $data['compassionateAppointmentRequested']
                         ?? 0,
@@ -6646,7 +6646,6 @@ public function saveShalarthStaffOnboarding()
 
                 $smsService = new SmsNotificationService();
                 $result = $smsService->logSms($dataSMSLog);
-                $this->sendSmsNotificationSaveonboarding($appointment->id,$appointment->staff_id,$result['id'],'application');
                 
 
             /*
