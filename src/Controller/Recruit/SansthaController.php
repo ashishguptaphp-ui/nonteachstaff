@@ -6496,14 +6496,14 @@ public function saveShalarthStaffOnboarding()
                 }
 
                 $hasApprovalDocument = false;
-                foreach ($documents as $document) {
+               /* foreach ($documents as $document) {
                     if ($document['document_type'] === 'adv_approval') {
                         $hasApprovalDocument = true;
                         break;
                     }
-                }
+                }*/
 
-                if (!$hasApprovalDocument) {
+                /*if (!$hasApprovalDocument) {
                     $staffId = filter_var($data['staffId'] ?? null, FILTER_VALIDATE_INT);
                     if ($staffId === false || $staffId < 1) {
                         throw new \RuntimeException('Missing or invalid staff id for the advertisement approval document.');
@@ -6559,7 +6559,7 @@ public function saveShalarthStaffOnboarding()
                         'file_size' => strlen($approvalContents),
                         'mime_type' => 'application/pdf',
                     ];
-                }
+                }*/
 
                 /*
                 * -----------------------------------------
