@@ -3038,6 +3038,57 @@ if ($courtorderDate) {
             ->withStringBody(json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
+    private function getApprovedAdvertisementApprovalDocument(int $staffId): string
+    {
+        $approvalLog = $this->fetchTable('PostAdvertisementAuditLogs')->find()
+            ->select(['PostAdvertisementAuditLogs.stage_doc'])
+            ->innerJoin(
+                ['PostAdvertisement' => 'post_advertisement'],
+                '"PostAdvertisement"."id" = "PostAdvertisementAuditLogs"."post_advertisement_id"'
+            )
+            ->innerJoin(
+                ['PostAdvertisementVacancies' => 'post_advertisement_vacancies'],
+                '"PostAdvertisementVacancies"."post_advertisement_id" = "PostAdvertisement"."id"'
+            )
+            ->where([
+                'PostAdvertisementVacancies.id' => $staffId,
+                'PostAdvertisement.status' => 'approved',
+                'PostAdvertisement.institution_code' => $this->username,
+                'PostAdvertisementAuditLogs.new_status' => 'approved',
+                'PostAdvertisementAuditLogs.stage_doc IS NOT' => null,
+            ])
+            ->order([
+                'PostAdvertisementAuditLogs.created_at' => 'DESC',
+                'PostAdvertisementAuditLogs.id' => 'DESC',
+            ])
+            ->first();
+
+        $stageDoc = trim((string)($approvalLog->stage_doc ?? ''));
+        if ($stageDoc !== '') {
+            return $stageDoc;
+        }
+
+        $advertisement = $this->fetchTable('PostAdvertisementVacancies')->find()
+            ->select(['approval_letter' => 'PostAdvertisement.approval_letter'])
+            ->innerJoin(
+                ['PostAdvertisement' => 'post_advertisement'],
+                '"PostAdvertisement"."id" = "PostAdvertisementVacancies"."post_advertisement_id"'
+            )
+            ->where([
+                'PostAdvertisementVacancies.id' => $staffId,
+                'PostAdvertisement.status' => 'approved',
+                'PostAdvertisement.institution_code' => $this->username,
+            ])
+            ->first();
+
+        $approvalLetter = trim((string)($advertisement->approval_letter ?? ''));
+        if ($approvalLetter === '') {
+            throw new \RuntimeException('The approved advertisement approval document could not be found.');
+        }
+
+        return $approvalLetter;
+    }
+
     public function import()
     {
         // Start execution timer
@@ -3497,34 +3548,7 @@ public function saveStaffOnboarding()
                         throw new \RuntimeException('Missing or invalid staff id for the advertisement approval document.');
                     }
 
-                    $approvalLog = $this->fetchTable('PostAdvertisementAuditLogs')->find()
-                        ->select(['PostAdvertisementAuditLogs.stage_doc'])
-                        ->innerJoin(
-                            ['PostAdvertisement' => 'post_advertisement'],
-                            '"PostAdvertisement"."id" = "PostAdvertisementAuditLogs"."post_advertisement_id"'
-                        )
-                        ->innerJoin(
-                            ['PostAdvertisementVacancies' => 'post_advertisement_vacancies'],
-                            '"PostAdvertisementVacancies"."post_advertisement_id" = "PostAdvertisement"."id"'
-                        )
-                        ->where([
-                            'PostAdvertisementVacancies.id' => $staffId,
-                            'PostAdvertisement.status' => 'approved',
-                            'PostAdvertisement.institution_code' => $this->username,
-                            'PostAdvertisementAuditLogs.new_status' => 'approved',
-                            'PostAdvertisementAuditLogs.stage_doc IS NOT' => null,
-                        ])
-                        ->order([
-                            'PostAdvertisementAuditLogs.created_at' => 'DESC',
-                            'PostAdvertisementAuditLogs.id' => 'DESC',
-                        ])
-                        ->first();
-
-                    if (!$approvalLog || trim((string)$approvalLog->stage_doc) === '') {
-                        throw new \RuntimeException('The approved advertisement approval document could not be found.');
-                    }
-
-                    $stageDoc = trim((string)$approvalLog->stage_doc);
+                    $stageDoc = $this->getApprovedAdvertisementApprovalDocument($staffId);
                     $normalizedStageDoc = str_replace('\\', '/', $stageDoc);
                     if (
                         preg_match('#(^|/)\.\.?(/|$)#', $normalizedStageDoc) ||
@@ -6344,7 +6368,9 @@ public function saveShalarthStaffOnboarding()
                     'minority_certificate_date' => $data['minorityCertificateDate'] ?? null,
                     'minority_certificate_no' => $data['minorityCertificateNo'] ?? null,
                     'vacancy_reason' => $data['vacancyReason'] ?? null,
-                    'compassionate_appointment_requested' => $data['compassionateAppointmentRequested'] ?? 0,
+                    'compassionate_appt_requested' => $data['compassionate_appointment_requested']
+                        ?? $data['compassionateAppointmentRequested']
+                        ?? 0,
                     
                 ]);
 
@@ -6483,34 +6509,7 @@ public function saveShalarthStaffOnboarding()
                         throw new \RuntimeException('Missing or invalid staff id for the advertisement approval document.');
                     }
 
-                    $approvalLog = $this->fetchTable('PostAdvertisementAuditLogs')->find()
-                        ->select(['PostAdvertisementAuditLogs.stage_doc'])
-                        ->innerJoin(
-                            ['PostAdvertisement' => 'post_advertisement'],
-                            '"PostAdvertisement"."id" = "PostAdvertisementAuditLogs"."post_advertisement_id"'
-                        )
-                        ->innerJoin(
-                            ['PostAdvertisementVacancies' => 'post_advertisement_vacancies'],
-                            '"PostAdvertisementVacancies"."post_advertisement_id" = "PostAdvertisement"."id"'
-                        )
-                        ->where([
-                            'PostAdvertisementVacancies.id' => $staffId,
-                            'PostAdvertisement.status' => 'approved',
-                            'PostAdvertisement.institution_code' => $this->username,
-                            'PostAdvertisementAuditLogs.new_status' => 'approved',
-                            'PostAdvertisementAuditLogs.stage_doc IS NOT' => null,
-                        ])
-                        ->order([
-                            'PostAdvertisementAuditLogs.created_at' => 'DESC',
-                            'PostAdvertisementAuditLogs.id' => 'DESC',
-                        ])
-                        ->first();
-
-                    if (!$approvalLog || trim((string)$approvalLog->stage_doc) === '') {
-                        throw new \RuntimeException('The approved advertisement approval document could not be found.');
-                    }
-
-                    $stageDoc = trim((string)$approvalLog->stage_doc);
+                    $stageDoc = $this->getApprovedAdvertisementApprovalDocument($staffId);
                     $normalizedStageDoc = str_replace('\\', '/', $stageDoc);
                     if (
                         preg_match('#(^|/)\.\.?(/|$)#', $normalizedStageDoc) ||
