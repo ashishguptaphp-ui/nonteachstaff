@@ -962,6 +962,7 @@
                     </div>
 
 
+                     <input type="hidden" id="minority_sanstha" name="minority_sanstha" value="<?= h($minority_sanstha) ?>">
                     <?php if (!in_array((string)$minority_sanstha, ['2', '3'], true)) { ?>
                      <div class="pdf-field">
                         <h3 class="section-title">Roster </h3>
@@ -2676,6 +2677,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                                 <option value="OBC">OBC</option>
                                 <option value="VJNT">VJNT</option>
                                 <option value="EWS">EWS </option>
+                                <option value="SEBC">SEBC </option>
                                 <option value="GENERAL">General</option>
                             </select>
                         </td>

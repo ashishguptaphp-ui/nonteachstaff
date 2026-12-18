@@ -3938,7 +3938,7 @@ public function saveStaffOnboarding()
 
 
         
-          if ($appointmentData["shalarth_status"] == 1) { 
+          if ($appointmentData["shalarth_status"] == '1') { 
                   
            $html .='<div class="pdf-field mb-3">
                         <div class="institution-answers-grid">
@@ -3981,7 +3981,7 @@ public function saveStaffOnboarding()
         $compassionate_appt_requested = ($appointmentData['compassionate_appointment']==1)?'होय':'नाही';
        
 
-        if($appointmentData['compassionate_appointment']!==1) {
+        if($appointmentData['compassionate_appointment']!=='1') {
             $compassionate_appt_file = '  <div class="col-md-2" >
                                         '.$this->getdocumentFileLink($appointmentData['staff_onboarding_documents'],'compassionate_appointment').'
                                  </div>   ';
@@ -4035,7 +4035,7 @@ public function saveStaffOnboarding()
                         <hr/>                        
                     </div>'; 
 
-              $compassionate_appt_requested = ($appointmentData['compassionate_appt_requested']==1)?'होय':'नाही';
+              $compassionate_appt_requested = ($appointmentData['compassionate_appt_requested']=='1')?'होय':'नाही';
 
              $html .='  <div class="pdf-field">
                         <label class="form-label marathi-label institution-answer-label">
@@ -4312,7 +4312,7 @@ public function saveStaffOnboarding()
 
                         <hr/>                        
                     </div>'; 
-         if ($appointmentData["shalarth_status"] == 1) {           
+         if ($appointmentData["shalarth_status"] == '1') {           
          $html .=' <div class="pdf-field">
                         <h3 class="section-title">वैयक्तिक मान्यता आदेश</h3>
                                     
@@ -5089,8 +5089,8 @@ if (!$dataArr) {
     $sanstha_name = $dataArr['institution_name'];
 
     // Institution code: first 4 characters
-    $institutionCode = substr(
-        (string)$dataArr['institution_code'],
+    $districtCode = substr(
+        $sanstha_code,
         0,
         4
     );
@@ -5102,9 +5102,7 @@ if (!$dataArr) {
      */
     if ($medium === 'Secondary') {
 
-        // Replace with your actual institution code if required.
-        $institutionCode = '2707EO02';
-
+       
         $userList = $UserTable->find()
             ->select([
                 'id',
@@ -5115,7 +5113,7 @@ if (!$dataArr) {
             ])
             ->where([
                 'role' => 'district',
-                'username LIKE' => $institutionCode . '%'
+                'username LIKE' => $districtCode . 'EO%'
             ])
             ->all()
             ->toArray();
@@ -5124,11 +5122,7 @@ if (!$dataArr) {
 
             $userName = (string)$user->username;
 
-            // Skip SU users
-            if (str_ends_with($userName, 'SU')) {
-                continue;
-            }
-
+           
             if (str_ends_with($userName, 'CLR')) {
                 $role = 'CLR';
                 $type = 1;
@@ -5164,7 +5158,7 @@ if (!$dataArr) {
         // Get region ID from district code
         $district = $DistrictsTable->find()
             ->select(['region_id'])
-            ->where(['code' => $institutionCode])
+            ->where(['code' => $sanstha_code])
             ->first();
 
         $regionId = $district?->region_id;
@@ -5186,7 +5180,7 @@ if (!$dataArr) {
             return false;
         }
 
-        $institutionCode = $region->code . 'DD';
+        $regionCode  = $region->code ;
 
         $userList = $UserTable->find()
             ->select([
@@ -5198,7 +5192,7 @@ if (!$dataArr) {
             ])
             ->where([
                 'role' => 'division',
-                'username LIKE' => $institutionCode . '%'
+                'username LIKE' => $regionCode . 'DD%'
             ])
             ->all()
             ->toArray();
@@ -5207,29 +5201,7 @@ if (!$dataArr) {
 
             $userName = (string)$user->username;
 
-            // Skip unrelated users
-            $skipSuffixes = [
-                'CLR',
-                'SUP',
-                'CLRP',
-                'CLRS',
-                'EIP',
-                'EIS',
-                'SUPS'
-            ];
-
-            $skipUser = false;
-
-            foreach ($skipSuffixes as $suffix) {
-                if (str_ends_with($userName, $suffix)) {
-                    $skipUser = true;
-                    break;
-                }
-            }
-
-            if ($skipUser) {
-                continue;
-            }
+            
 
             // Identify role
             if (str_ends_with($userName, 'CLRH')) {
