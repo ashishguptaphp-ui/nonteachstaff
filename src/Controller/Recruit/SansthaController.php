@@ -5088,7 +5088,7 @@ if (!$dataArr) {
 
     $sanstha_name = $dataArr['institution_name'];
     $sanstha_code = (string) $dataArr->institution_code;
-    
+
     // Institution code: first 4 characters
     $districtCode = substr(
         $sanstha_code,
@@ -5114,7 +5114,7 @@ if (!$dataArr) {
             ])
             ->where([
                 'role' => 'district',
-                'username LIKE' => $districtCode . 'EO%'
+                'username LIKE' => $districtCode . 'EO02%'
             ])
             ->all()
             ->toArray();
@@ -5141,7 +5141,8 @@ if (!$dataArr) {
                 $application_id,
                 $sms_notify_id,
                 $role,
-                $type
+                $type,
+                $sanstha_code
             );
         }
 
@@ -5174,7 +5175,7 @@ if (!$dataArr) {
 
         if (!$region) {
             $this->log(
-                'Region not found for institution: ' . $institutionCode,
+                'Region not found for institution: ' . $regionId,
                 'error'
             );
 
@@ -5214,7 +5215,7 @@ if (!$dataArr) {
             } elseif (str_ends_with($userName, 'ADH')) {
                 $role = 'ADH';
                 $type = 3;
-            } elseif ($userName === $institutionCode) {
+            } elseif ($userName === $sanstha_code) {
                 $role = 'DD';
                 $type = 4;
             } else {
@@ -5228,7 +5229,8 @@ if (!$dataArr) {
                 $application_id,
                 $sms_notify_id,
                 $role,
-                $type
+                $type,
+                $sanstha_code
             );
         }
 
@@ -5372,7 +5374,7 @@ public function sendSmsNotificationSave(
             ])
             ->where([
                 'role' => 'district',
-                'username LIKE' => $districtCode . 'EO%'
+                'username LIKE' => $districtCode . 'EO02%'
             ])
             ->all()
             ->toArray();
@@ -5398,7 +5400,8 @@ public function sendSmsNotificationSave(
                 $application_id,
                 $sms_notify_id,
                 $role,
-                $type
+                $type,
+                $sanstha_code
             );
         }
 
@@ -5431,7 +5434,7 @@ public function sendSmsNotificationSave(
 
         if (!$region) {
             $this->log(
-                'Region not found for institution: ' . $institutionCode,
+                'Region not found for institution: ' . $sanstha_code,
                 'error'
             );
 
@@ -5470,7 +5473,7 @@ public function sendSmsNotificationSave(
             } elseif (str_ends_with($userName, 'ADH')) {
                 $role = 'ADH';
                 $type = 3;
-            } elseif ($userName === $institutionCode) {
+            } elseif ($userName === $sanstha_code) {
                 $role = 'DD';
                 $type = 4;
             } else {
@@ -5484,7 +5487,8 @@ public function sendSmsNotificationSave(
                 $application_id,
                 $sms_notify_id,
                 $role,
-                $type
+                $type,
+                $sanstha_code
             );
         }
 
@@ -5557,7 +5561,8 @@ private function saveSmsRecipient(
     $application_id,
     $sms_notify_id,
     $role,
-    $type
+    $type,
+    $sanstha_code
 ) {
     // Avoid duplicate recipients for the same application
     $existingRecipient = $SmsNotificationRecipients->find()
@@ -5580,6 +5585,7 @@ private function saveSmsRecipient(
         'sms_notify_id' => $sms_notify_id,
         'role' => $role,
         'role_type' => $type,
+        'sanstha_code' => $sanstha_code,
         'userid' => $user->id,
         'created_at' => FrozenTime::now(),
     ]);
