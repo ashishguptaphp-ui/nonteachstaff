@@ -5087,7 +5087,8 @@ if (!$dataArr) {
     }
 
     $sanstha_name = $dataArr['institution_name'];
-
+    $sanstha_code = (string) $dataArr->institution_code;
+    
     // Institution code: first 4 characters
     $districtCode = substr(
         $sanstha_code,
