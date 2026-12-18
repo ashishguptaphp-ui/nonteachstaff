@@ -2540,7 +2540,7 @@ if ($courtorderDate) {
             return $this->advertisementJsonResponse(['success' => false, 'message' => 'Upload the required PDFs before submitting.'], 400);
         }
 
-        $categories = ['SC', 'ST', 'OBC', 'VJNT', 'EWS', 'GENERAL'];
+        $categories = ['SC', 'ST', 'OBC', 'VJNT', 'EWS', 'GENERAL','SEBC'];
         $grandOptions = \App\Model\Table\PostAdvertisementVacanciesTable::GRAND_OPTIONS;
         $vacantReasonOptions = \App\Model\Table\PostAdvertisementVacanciesTable::VACANT_REASON_OPTIONS;
         $vacancyPayload = [];
@@ -3027,8 +3027,7 @@ if ($courtorderDate) {
             'S' => 'secondary',
             'SECONDARY' => 'secondary',
             'HS' => 'higher_secondary',
-            'HIGHER_SECONDARY' => 'higher_secondary',
-            's' => 'secondary',
+            'HIGHER_SECONDARY' => 'higher_secondary',            
         ][$schoolLevel] ?? null;
     }
 
@@ -5374,10 +5373,11 @@ public function sendSmsNotificationSave(
     }
 
     $sanstha_name = $dataArr->institution_name;
+    $sanstha_code = (string) $dataArr->institution_code;
 
     // Institution code: first 4 characters
-    $institutionCode = substr(
-        (string)$dataArr->institution_code,
+    $districtCode = substr(
+        $sanstha_code,
         0,
         4
     );
@@ -5387,10 +5387,7 @@ public function sendSmsNotificationSave(
     /*
      * SECONDARY
      */
-    if ($medium === 'Secondary') {
-
-        // Replace with your actual institution code if required.
-        $institutionCode = '2707EO02';
+    if ($medium === 'Secondary') {        
 
         $userList = $UserTable->find()
             ->select([
@@ -5402,7 +5399,7 @@ public function sendSmsNotificationSave(
             ])
             ->where([
                 'role' => 'district',
-                'username LIKE' => $institutionCode . '%'
+                'username LIKE' => $districtCode . 'EO%'
             ])
             ->all()
             ->toArray();
@@ -5410,11 +5407,6 @@ public function sendSmsNotificationSave(
         foreach ($userList as $user) {
 
             $userName = (string)$user->username;
-
-            // Skip SU users
-            if (str_ends_with($userName, 'SU')) {
-                continue;
-            }
 
             if (str_ends_with($userName, 'CLR')) {
                 $role = 'CLR';
@@ -5451,7 +5443,7 @@ public function sendSmsNotificationSave(
         // Get region ID from district code
         $district = $DistrictsTable->find()
             ->select(['region_id'])
-            ->where(['code' => $institutionCode])
+            ->where(['code' => $sanstha_code])
             ->first();
 
         $regionId = $district?->region_id;
@@ -5473,7 +5465,7 @@ public function sendSmsNotificationSave(
             return false;
         }
 
-        $institutionCode = $region->code . 'DD';
+        $regionCode = $region->code;
 
         $userList = $UserTable->find()
             ->select([
@@ -5485,7 +5477,7 @@ public function sendSmsNotificationSave(
             ])
             ->where([
                 'role' => 'division',
-                'username LIKE' => $institutionCode . '%'
+                'username LIKE' => $regionCode . 'DD%'
             ])
             ->all()
             ->toArray();
@@ -5493,30 +5485,7 @@ public function sendSmsNotificationSave(
         foreach ($userList as $user) {
 
             $userName = (string)$user->username;
-
-            // Skip unrelated users
-            $skipSuffixes = [
-                'CLR',
-                'SUP',
-                'CLRP',
-                'CLRS',
-                'EIP',
-                'EIS',
-                'SUPS'
-            ];
-
-            $skipUser = false;
-
-            foreach ($skipSuffixes as $suffix) {
-                if (str_ends_with($userName, $suffix)) {
-                    $skipUser = true;
-                    break;
-                }
-            }
-
-            if ($skipUser) {
-                continue;
-            }
+            
 
             // Identify role
             if (str_ends_with($userName, 'CLRH')) {

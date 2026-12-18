@@ -1887,6 +1887,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                 { value: 'OBC', label: 'OBC' },
                 { value: 'VJNT', label: 'VJNT' },
                 { value: 'EWS', label: 'EWS' },
+                { value: 'SEBC', label: 'SEBC' },
                 { value: 'GENERAL', label: 'General' }
             ];
             const saVacancyCategoryAliases = {
@@ -1895,6 +1896,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                 OBC: ['OBC'],
                 VJNT: ['VJNT', 'VJA', 'NTB', 'NTC', 'NTD'],
                 EWS: ['EWS'],
+                SEBC: ['SEBC'],
                 GENERAL: ['GENERAL']
             };
 
