@@ -58,7 +58,7 @@ class StaffOnboardingAppointment extends Entity
         'individual_order_date' => true,   
         'individual_order_no' => true,
         'compassionate_appt_requested' => true,
-        'vacancy_reason '=> true,
+        'vacancy_reason'=> true,
         'institution_additional_type' => true,
         'compassionate_appointment' => true,
         'minority_certificate_date' => true,
