@@ -675,6 +675,18 @@
                     <td id="actionBtns111_<?= h($request->id) ?>">
                         <?php
                            echo "<a href='#' style='text-decoration:none;' class='startApplication-open-view' data-mode='2' app-step='1'  data-staffObject='". json_encode($request, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ."' data-id='".$request->id."'> <i class='fa-solid fa-address-card'></i> पहा</a><br>";
+                           if ((string)$request->status === 'draft') {
+                               echo $this->Html->link(
+                                   '<i class="fa-solid fa-pen-to-square"></i> Edit',
+                                   [
+                                       'prefix' => 'Recruit',
+                                       'controller' => 'SansthaAdvertisementDraft',
+                                       'action' => 'edit',
+                                       'id' => (int)$request->id,
+                                   ],
+                                   ['escape' => false, 'style' => 'text-decoration:none;']
+                               ) . '<br>';
+                           }
                        
                        if($approvedLogUrl!=null){
                            
@@ -1672,7 +1684,6 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
     let saAdvertisementUploadCache = new Map();
     let saAdvertisementSubmissionKey = null;
     const saAdvertisementDraftStorageKey = 'sanstha-advertisement-upload-draft';
-
     function createAdvertisementUuid() {
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(character) {
             const randomByte = window.crypto && window.crypto.getRandomValues

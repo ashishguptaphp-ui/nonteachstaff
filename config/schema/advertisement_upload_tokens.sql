@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS post_advertisement_upload_tokens (
             'periodFile',
             'period2324File',
             'sanch_manyata',
-            'smDetailsFile'
+            'smDetailsFile',
+            'courtOrderFile'
         )
     ),
     udise_code TEXT,
@@ -60,6 +61,24 @@ CREATE TABLE IF NOT EXISTS post_advertisement_upload_tokens (
     CONSTRAINT uq_post_advertisement_upload_client_id
         UNIQUE (user_id, sanstha_code, client_upload_id)
 );
+
+ALTER TABLE post_advertisement_upload_tokens
+        DROP CONSTRAINT IF EXISTS post_advertisement_upload_tokens_document_type_check,
+        DROP CONSTRAINT IF EXISTS ck_post_advertisement_upload_document_type;
+
+ALTER TABLE post_advertisement_upload_tokens
+        ADD CONSTRAINT ck_post_advertisement_upload_document_type CHECK (
+            document_type IN (
+                'advApprovelFile',
+                'resolutionFile',
+                'CADetailsFile',
+                'periodFile',
+                'period2324File',
+                'sanch_manyata',
+                'smDetailsFile',
+                'courtOrderFile'
+            )
+        );
 
 CREATE INDEX IF NOT EXISTS ix_post_advertisement_upload_expiry
     ON post_advertisement_upload_tokens (status, expires_at);

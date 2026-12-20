@@ -80,6 +80,37 @@ return function (RouteBuilder $routes): void {
             );
 
             $routes->connect(
+                '/sanstha/advertisement-draft/{id}',
+                [
+                    'controller' => 'SansthaAdvertisementDraft',
+                    'action' => 'edit',
+                    '_method' => 'GET',
+                ],
+                [
+                    'pass' => ['id'],
+                    'id' => '\d+',
+                ]
+            );
+
+            $routes->connect(
+                '/sanstha/get-advertisement-draft',
+                [
+                    'controller' => 'SansthaAdvertisementDraft',
+                    'action' => 'getAdvertisementDraft',
+                    '_method' => 'POST',
+                ]
+            );
+
+            $routes->connect(
+                '/sanstha/update-advertisement-draft',
+                [
+                    'controller' => 'SansthaAdvertisementDraft',
+                    'action' => 'updateAdvertisementDraft',
+                    '_method' => 'POST',
+                ]
+            );
+
+            $routes->connect(
                 '/district/upload-signed-advertisement-pdf',
                 ['controller' => 'District', 'action' => 'uploadSignedAdvertisementPdf'],
                 ['_method' => 'POST']

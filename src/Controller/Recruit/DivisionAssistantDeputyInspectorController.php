@@ -44,7 +44,9 @@ class DivisionAssistantDeputyInspectorController extends AppController
             'staffSeniorityList','advertisementVacancyAjax',
             'advertisementList',
             'staffOnboardForward',
-            'advertisementPostforword'
+            'advertisementPostforword',
+             'shalarthStaffList',
+            'staffOnboardShalarthForward'
         ]);
 
         $user = $this->request->getAttribute('identity');
@@ -277,6 +279,15 @@ class DivisionAssistantDeputyInspectorController extends AppController
        //  $sanchPostSanctionWorkingTable = TableRegistry::getTableLocator()->get('SanchPostSanctionWorking');
 */
 
+$districtTable = $this->fetchTable('Districts');
+
+        // Get all district codes under the logged-in region
+        $regiondistricts = $districtTable->find()
+            ->select(['code'])
+            ->where([
+                'region_id' => $this->did
+            ]);
+
  $postAdvertisementTable = $this->fetchTable('PostAdvertisement');
         $advertisementStatusCounts = [
             'total' => 0,
@@ -296,7 +307,8 @@ class DivisionAssistantDeputyInspectorController extends AppController
                 'Sansthas.code = PostAdvertisement.institution_code'
             )
             ->where([
-                //'Sansthas.district_code' => (int)$this->dcode
+                'Sansthas.district_code IN' => $regiondistricts,
+                'PostAdvertisement.is_direct_approved' => 0
             ])
             ->group(['PostAdvertisement.status'])
             ->all();
@@ -1093,7 +1105,7 @@ class DivisionAssistantDeputyInspectorController extends AppController
         }
 
 
-         public function staffSeniorityList()
+    public function staffSeniorityList()
     {
       
         $mnp_npTable = TableRegistry::getTableLocator()->get('MnpNps');
@@ -1135,6 +1147,20 @@ class DivisionAssistantDeputyInspectorController extends AppController
                 'district_code IN' => $regiondistricts
             ]);
 
+            $soaSubquery = $this->fetchTable('StaffOnboardingAppointments')
+                ->find()
+                ->select([
+                    'id' => 'StaffOnboardingAppointments.id',
+                    'staff_id' => 'StaffOnboardingAppointments.staff_id',
+                    'status' => 'StaffOnboardingAppointments.status',
+                ])
+                ->where(['StaffOnboardingAppointments.shalarth_status' => 0])
+                ->distinct(['StaffOnboardingAppointments.staff_id'])
+                ->order([
+                    'StaffOnboardingAppointments.staff_id' => 'ASC',
+                    'StaffOnboardingAppointments.id' => 'DESC'
+                ]); 
+
         $ng2g = $postAdvertisementVacanciesTable->find()
             ->select([
                 'id' => 'PostAdvertisementVacancies.id',
@@ -1152,7 +1178,7 @@ class DivisionAssistantDeputyInspectorController extends AppController
                 END'
             ])
             ->leftJoin(
-                ['SOA' => 'staff_onboarding_appointments'],
+                ['SOA' => $soaSubquery],
                 'CAST(SOA.staff_id AS TEXT) = CAST(PostAdvertisementVacancies.id AS TEXT)'
             )
             ->innerJoin(
@@ -1510,6 +1536,207 @@ class DivisionAssistantDeputyInspectorController extends AppController
         ]);
 
         return $auditTable->save($audit);
+    }
+
+
+    public function shalarthStaffList()
+    {
+      
+        $mnp_npTable = TableRegistry::getTableLocator()->get('MnpNps');
+        $mnp_nps = $mnp_npTable->find()->all();
+        $districtTable = TableRegistry::getTableLocator()->get('Districts');
+        $districts = $districtTable->find()->all();
+        $regionTable = TableRegistry::getTableLocator()->get('Regions');
+        $regions = $regionTable->find()->all();
+        
+        $this->Authorization->skipAuthorization();
+        $this->viewBuilder()->setLayout('recruit/division-assistant-deputy-inspector');
+
+        $schoolsTable = TableRegistry::getTableLocator()->get('Schools');
+
+        $schools = $schoolsTable->find()->where(['sanstha_code' => $this->username])
+            ->all();
+
+        $casteCategoriesTable = TableRegistry::getTableLocator()->get('CasteCategories');
+        $casteCategoriesDetails = $casteCategoriesTable->find()->all();
+
+       
+        $horizontalCategoriesTable = TableRegistry::getTableLocator()->get('HorizontalCategories');
+        $horizontalCategoriesDetails = $horizontalCategoriesTable->find()->all();
+ 
+              
+        $postAdvertisementVacanciesTable = $this->fetchTable('PostAdvertisementVacancies');
+
+         $regiondistricts = $districtTable->find()
+            ->select(['code'])
+            ->where(['region_id' => $this->did]);
+
+             // Get all Sanstha codes belonging to those districts
+        $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
+            ->select(['code'])
+            ->where([
+                'district_code IN' => $regiondistricts
+            ]);
+
+
+            $soaSubquery = $this->fetchTable('StaffOnboardingAppointments')
+                ->find()
+                ->select([
+                    'id' => 'StaffOnboardingAppointments.id',
+                    'staff_id' => 'StaffOnboardingAppointments.staff_id',
+                    'status' => 'StaffOnboardingAppointments.status',
+                ])
+                ->where(['StaffOnboardingAppointments.shalarth_status' => 1])
+                ->distinct(['StaffOnboardingAppointments.staff_id'])
+                ->order([
+                    'StaffOnboardingAppointments.staff_id' => 'ASC',
+                    'StaffOnboardingAppointments.id' => 'DESC'
+                ]);
+
+        $ng2g = $postAdvertisementVacanciesTable->find()
+            ->select([
+                'id' => 'PostAdvertisementVacancies.id',
+                'post_name' => 'PostAdvertisementVacancies.post_name',
+                'school_name' => 'PostAdvertisementVacancies.school_name',
+                'udise_code' => 'PostAdvertisementVacancies.school_udise_code',
+                'post_id' => 'PostAdvertisementVacancies.post_id',
+                'category' => 'PostAdvertisementVacancies.category',
+                'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+                'status' => 'SOA.status',
+                'soa_id' =>'SOA.id',
+                'is_onboarding_submitted' => 'CASE
+                    WHEN SOA.id IS NOT NULL THEN 1
+                    ELSE 0
+                END'
+            ])
+            ->leftJoin(
+                ['SOA' => $soaSubquery],
+                'CAST(SOA.staff_id AS TEXT) = CAST(PostAdvertisementVacancies.id AS TEXT)'
+            )
+            ->innerJoin(
+                ['PostAdvertisement' => 'post_advertisement'],
+                'PostAdvertisement.id = PostAdvertisementVacancies.post_advertisement_id'
+            )
+            ->where([
+                'PostAdvertisement.status' => 'approved',
+                'SOA.id IS NOT' => null,
+                'PostAdvertisement.institution_code IN' => $districtSansthaCodes  
+            ])
+            
+            ->order([
+                'PostAdvertisement.created_at' => 'DESC',
+                'PostAdvertisementVacancies.id' => 'ASC'
+            ])
+            ->all();
+
+
+
+       //echo "<pre>"; print_r($ng2g);  exit;
+                    
+        $this->set('ng2g', $ng2g);
+        $this->set('schools', $schools);
+        $this->set('casteCategories', $casteCategoriesDetails); 
+        $this->set('horizontalCategories', $horizontalCategoriesDetails);  
+        $this->set('mnp_nps', $mnp_nps);
+        $this->set('districts', $districts);
+        $this->set('regions', $regions);
+
+
+    }
+
+
+    public function staffOnboardShalarthForward()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->request->allowMethod(['post', 'ajax']);
+        $data = $this->request->getData();
+        $files = $this->request->getUploadedFiles();
+        $connection = ConnectionManager::get('default');
+        $connection->begin();
+        $identity = $this->request->getAttribute('identity');
+        $userId = $identity ? $identity->getIdentifier() : null;  
+
+        try {
+            $StaffOnboardingAppointmentsTable = TableRegistry::getTableLocator()->get('StaffOnboardingAppointments');            
+            if (!empty($data['app_id'])) {
+                $onboard = $StaffOnboardingAppointmentsTable->get($data['app_id']);
+            }else{
+                return $this->response
+                            ->withType('application/json')
+                            ->withStringBody(json_encode([
+                                'success' => false,
+                                'message' => 'Invalid Application ID'
+                            ]));
+            }
+
+            if($onboard->id < 1){
+                return $this->response
+                            ->withType('application/json')
+                            ->withStringBody(json_encode([
+                                'success' => false,
+                                'message' => 'Invalid Application'
+                            ]));
+            }
+            
+          
+            $staffData = [               
+                'status'            => 'Forwarded_dyd_adi',
+                'remark'            => trim($data['remark'] ?? '')
+
+            ];
+           
+            $onboard = $StaffOnboardingAppointmentsTable->patchEntity($onboard, $staffData);
+
+            if ($onboard->hasErrors()) {
+                $connection->rollback();
+                return $this->response
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Unable to upload file'
+                    ]));
+            }
+
+            if (!$StaffOnboardingAppointmentsTable->save($onboard)) {
+                $connection->rollback();
+                return $this->response
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Unable to forward Staff Onboarding application'
+                    ]));
+            }
+
+          $this->addApplicationLog(
+                                    $onboard->id,
+                                    'forward_to_dyd_adi',
+                                    $userId,
+                                    $data['remark'] ?? null,
+                                    $fileName ?? null,
+                                );
+            
+            $connection->commit();
+            return $this->response
+                ->withType('application/json')
+                ->withStringBody(json_encode([
+                    'success' => true,
+                    'id' => $onboard->id,
+                    'message' => 'Staff Onboarding application forwarded successfully'
+                ]));
+
+           
+
+        } catch (\Throwable $e) {
+            $connection->rollback();
+
+            return $this->response
+                ->withStatus(422)
+                ->withType('application/json')
+                ->withStringBody(json_encode([
+                    'status' => false,
+                    'error' => $e->getMessage()
+                ]));
+        }
     }
 
   }

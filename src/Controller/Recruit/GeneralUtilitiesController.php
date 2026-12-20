@@ -862,7 +862,126 @@ public function getStaffOnboardingDetails()
 
         $payScaleName = ($appointmentData['pay_scale']!=null)? $appointmentData['pay_scale'] : '-';
 
-        $html ='<div class="row mb-3">
+            $vacancyReasons = [
+                1 => 'सेवानिवृत्ती (Retirement)',
+                2 => 'बदली (Transfer)',
+                3 => 'सेवासमाप्ती / बडतर्फी',
+                4 => 'नवीन पदनिर्मिती',
+                5 => 'मृत्यू (Death)',
+                6 => 'पदोन्नती (Promotion)',
+            ];
+            
+        $html ='';
+
+          if ($appointmentData["shalarth_status"] == '1') { 
+                  
+           $html .='<div class="pdf-field mb-3">
+                        <div class="institution-answers-grid">
+                            <div class="institution-answer-card">
+                                <label class="form-label marathi-label institution-answer-label" for="vacantReason">
+                                    पद रिक्त होण्याची कारणे
+                                </label>
+                                <div class="institution-answer-options">
+                                    <label class="institution-answer-option" for="vacantReason">
+                                        <span>'.$vacancyReasons[$appointmentData['vacancy_reason']].'</span>
+                                    </label>
+                                </div>                           
+                            </div>
+                        </div>
+                    </div>';
+
+        $institution_additional_type = ($appointmentData['institution_additional_type']==1)?'होय':'नाही';
+        
+        if($appointmentData['institution_additional_type']!==1) {
+            $institution_additional_file = '  <div class="col-md-2" >
+                                        '.$this->getdocumentFileLink($appointmentData['staff_onboarding_documents'],'institution_additional_type').'
+                                 </div>   ';
+        }else{
+            
+            $institution_additional_file = 'ssssss';
+        }
+         $html .=' <fieldset class="institution-answer-card institution-radio-question">
+                                <label class="form-label  institution-answer-label">
+                                    आपल्या संस्थेमध्ये  हे पद अतिरिक्त आहे का
+                                </label>
+                                <div class="institution-answer-options">
+                                    '.$institution_additional_type.'<br>
+                                                           
+                                    '.$institution_additional_file.'                
+                                   
+                                </div>
+                            </fieldset>';           
+
+       
+        $compassionate_appt_requested = ($appointmentData['compassionate_appointment']==1)?'होय':'नाही';
+       
+
+        if($appointmentData['compassionate_appointment']!=='1') {
+            $compassionate_appt_file = '  <div class="col-md-2" >
+                                        '.$this->getdocumentFileLink($appointmentData['staff_onboarding_documents'],'compassionate_appointment').'
+                                 </div>   ';
+        }else{
+            
+            $compassionate_appt_file = '';
+        }
+         $html .=' <fieldset class="institution-answer-card institution-radio-question">
+                                <label class="form-label  institution-answer-label">
+                                    आपल्या संस्थेमध्ये अनुकंपा तत्त्वावर नियुक्ती करण्याची मागणी करण्यात आली आहे का
+                                </label>
+                                <div class="institution-answer-options">
+                                    '.$compassionate_appt_requested.'<br>
+                                                           
+                                    '.$compassionate_appt_file.'                
+                                   
+                                </div>
+                            </fieldset>';    
+
+         $html .=' <div class="pdf-field">
+                        <h3 class="section-title">Minority certificate</h3>
+                                    
+                        <div class="row mt-3">
+                            <div class="col-md-2 mt-2">
+                                <label for="orderFile" class="form-label english-label">
+                                  आदेश
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-2" >
+                                '.$this->getdocumentFileLink($appointmentData['staff_onboarding_documents'],'minority_certificate').'
+                            </div>   
+                            <div class="col-md-2 mt-2">
+                                <label for="" class="form-label marathi-label">
+                                  आदेश तारीख
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-2" >
+                                '.date('d-m-Y', strtotime($appointmentData['minority_certificate_date'])).'
+                           
+                            </div>   
+                             <div class="col-md-2 mt-2">
+                                <label for="" class="form-label marathi-label">
+                                  आदेश क्रमांक
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-2" >
+                                '.$appointmentData['minority_certificate_no'].'                           
+                            </div>                         
+                        </div>
+
+                        <hr/>                        
+                    </div>'; 
+
+              $compassionate_appt_requested = ($appointmentData['compassionate_appt_requested']=='1')?'होय':'नाही';
+
+             $html .='  <div class="pdf-field">
+                        <label class="form-label marathi-label institution-answer-label">
+                                    सदर शाळा यापूर्वी बिगर-अल्पसंख्याक संस्थेच्या व्यवस्थापनाखाली होती व आता सदर संस्थेकडून हस्तांतरित झाली आहे काय
+                        </label>
+                        <div class="txtval">'.$compassionate_appt_requested.'</div>
+                        </div>';                      
+
+         }  
+
+        $html .='<div class="row mb-3">
                          <div class="col-md-3">
                             <label for="candidateName " class="form-label marathi-label ">मुख्याध्यापक नाव 
                              <span class="txtval">'.$appointmentData['headmastername'].'</span></label> 
@@ -1126,7 +1245,7 @@ public function getStaffOnboardingDetails()
                         <hr/>                        
                     </div>'; 
                     
-     if ($appointmentData["shalarth_status"] == 1) {           
+     if ($appointmentData["shalarth_status"] == '1') {           
          $html .=' <div class="pdf-field">
                         <h3 class="section-title">वैयक्तिक मान्यता आदेश</h3>
                                     

@@ -10,13 +10,13 @@
       <img src="https://edustaff.maharashtra.gov.in/images/emb.png" alt="Emblem" height="50" class="me-3">
       <div class="brand-title d-none d-md-block">
         <p>School Education and Sports Department</p>
-        <p>Government of Maharashtra ssdfsfsdfsd</p>
+        <p>Government of Maharashtra</p>
       </div>
     </div>
       <div>
 
   
-        <span class="text-light me-2" style="font-size:13px;padding-bottom:5px;float:right;">
+        <span class="text-light me-2" style="font-size:12px;padding-bottom:5px;float:right;">
            Welcome, <strong><?= h($district["role_name"]) ?>, <?= h($district["name"]) ?></strong> [<strong><?= h($user["username"]) ?></strong>]
         </span>
             

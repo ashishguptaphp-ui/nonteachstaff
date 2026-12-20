@@ -45,7 +45,9 @@ class DivisionClerkController extends AppController
             'staffOnboardForward',
             'advertisementPostforword',
             'vacantPostOptions',
-            'saveVacantPostApplication'
+            'saveVacantPostApplication',
+            'shalarthStaffList',
+            'staffOnboardShalarthForward'
         ]);
 
         $user = $this->request->getAttribute('identity');
@@ -282,6 +284,15 @@ class DivisionClerkController extends AppController
         print_r($updateStatus);
         exit;*/
 
+         $districtTable = $this->fetchTable('Districts');
+
+        // Get all district codes under the logged-in region
+        $regiondistricts = $districtTable->find()
+            ->select(['code'])
+            ->where([
+                'region_id' => $this->did
+            ]);
+
 
         $postAdvertisementTable = $this->fetchTable('PostAdvertisement');
         $advertisementStatusCounts = [
@@ -302,7 +313,8 @@ class DivisionClerkController extends AppController
                 'Sansthas.code = PostAdvertisement.institution_code'
             )
             ->where([
-                //'Sansthas.district_code' => (int)$this->dcode
+                'Sansthas.district_code IN' => $regiondistricts,
+                'PostAdvertisement.is_direct_approved' => 0
             ])
             ->group(['PostAdvertisement.status'])
             ->all();
@@ -342,602 +354,7 @@ class DivisionClerkController extends AppController
 
      
 
-    public function ng2gReturnedTransfer()
-    {
-        $this->Authorization->skipAuthorization();
-        $this->viewBuilder()->setLayout('district-clerk');
-    
-        $staffTransfersTable = TableRegistry::getTableLocator()->get('StaffTransfers');
-        if($this->Jurisdiction == 1){
-            $status= ['dyd_clerk_primary_desk_returned','dyd_clerk_primary_desk_forwarded'];
-        }elseif($this->Jurisdiction == 2){
-            $status= ['dyd_clerk_secondary_desk_returned','dyd_clerk_secondary_desk_forwarded'];
-        }else{
-            $status= ['dyd_clerk_higher_secondary_desk_returned','dyd_clerk_higher_secondary_desk_forwarded'];                   
-        }
-        $ng2g = $staffTransfersTable->find()
-                ->select([
-                            'district' => 'Districts.name',
-                            'block' => 'Blocks.name',
-                            'cluster' => 'Clusters.name',
-                            'StaffTransfers.id', 
-                            'StaffTransfers.staff_id', 
-                            'StaffTransfers.employee_name', 
-                            'StaffTransfers.designation',
-                            'institution_name', 
-                            'StaffTransfers.school_name', 
-                            'StaffTransfers.created_at',  // newly added
-                            'StaffTransfers.school_name_at_transfer', 
-                            'StaffTransfers.staff_type_name', 
-                            'StaffTransfers.aid_name',
-                            'StaffTransfers.status',
-                            'StaffTransfers.stage1_fwd_to_target'
-                            ])
-                 ->join([
-                    'Schools' => [
-                        'table' => 'schools',
-                        'type' => 'INNER',
-                        'conditions' => 'StaffTransfers.udise_number = Schools.udise_code'
-                    ],
-                    'Clusters' => [
-                        'table' => 'clusters',
-                        'type' => 'INNER',
-                        'conditions' => 'Clusters.code = Schools.cluster_code'
-                    ],
-                    'Blocks' => [
-                        'table' => 'blocks',
-                        'type' => 'INNER',
-                        'conditions' => 'Blocks.code = Clusters.block_code::int'
-                    ],
-                    'Districts' => [
-                        'table' => 'districts',
-                        'type' => 'INNER',
-                        'conditions' => 'Districts.code = Blocks.district_code::int'
-                    ]                    
-                ])     
-                ->where([
-                    'StaffTransfers.status IN' => $status,
-                    'StaffTransfers.stage1_fwd_to' =>  $this->Jurisdiction,
-                    'StaffTransfers.stage1_fwd_to_target' => (int) $this->dcode
-                ])
-                ->orderBy([
-                    'StaffTransfers.id' => 'ASC'
-                ])
-                
-            ->all(); 
-        /*echo "<pre>";
-        echo "<hr>". $this->dcode;
-        echo count($ng2g);
-        print_r($ng2g);
-        exit;*/
-        $this->set('ng2g', $ng2g);
-
-        
-
-    }
-
-
-    public function ng2gTransfer()
-    {
-        $this->Authorization->skipAuthorization();
-        $this->viewBuilder()->setLayout('division-clerk');
-        $staffTransfersTable = TableRegistry::getTableLocator()->get('StaffTransfers');
-        $ng2g = $staffTransfersTable->find()
-                ->select([
-                            'district' => 'Districts.name',
-                            'block' => 'Blocks.name',
-                            'cluster' => 'Clusters.name',
-                            'StaffTransfers.id', 
-                            'StaffTransfers.staff_id', 
-                            'StaffTransfers.employee_name', 
-                            'StaffTransfers.designation',
-                            'institution_name', 
-                            'StaffTransfers.school_name', 
-                            'StaffTransfers.created_at',  // newly added
-                            'StaffTransfers.school_name_at_transfer', 
-                            'StaffTransfers.staff_type_name', 
-                            'StaffTransfers.aid_name',
-                            'StaffTransfers.status',
-                            'StaffTransfers.stage1_fwd_to_target'
-                            ])
-                 ->join([
-                    'Schools' => [
-                        'table' => 'schools',
-                        'type' => 'INNER',
-                        'conditions' => 'StaffTransfers.udise_number = Schools.udise_code'
-                    ],
-                    'Clusters' => [
-                        'table' => 'clusters',
-                        'type' => 'INNER',
-                        'conditions' => 'Clusters.code = Schools.cluster_code'
-                    ],
-                    'Blocks' => [
-                        'table' => 'blocks',
-                        'type' => 'INNER',
-                        'conditions' => 'Blocks.code = Clusters.block_code::int'
-                    ],
-                    'Districts' => [
-                        'table' => 'districts',
-                        'type' => 'INNER',
-                        'conditions' => 'Districts.code = Blocks.district_code::int'
-                    ]
-                    
-                ])     
-                ->where([
-                    'StaffTransfers.status IN' => $this->statuses,
-                    'StaffTransfers.stage1_fwd_to' => $this->Jurisdiction,
-                    //'StaffTransfers.stage1_fwd_to_target' => (int) $this->dcode
-                ])
-                ->orderBy([
-                    'StaffTransfers.id' => 'ASC'
-                ])
-                
-            ->all();
-        /*echo "<pre>";
-        echo "<hr>". $this->dcode;
-        echo count($ng2g);
-        print_r($ng2g);
-        exit;*/
-        $this->set('ng2g', $ng2g);
-
-        
-
-    }
-
-    public function ng2gTransferPriSec()
-    {
-        $this->Authorization->skipAuthorization();
-        $this->viewBuilder()->setLayout('division-clerk');    
-        $staffTransfersTable = TableRegistry::getTableLocator()->get('StaffTransfers');     
-
-        $ng2g = $staffTransfersTable->find()
-                ->select([
-                            'district' => 'Districts.name',
-                            'block' => 'Blocks.name',
-                            'cluster' => 'Clusters.name',
-                            'StaffTransfers.id', 
-                            'StaffTransfers.staff_id', 
-                            'StaffTransfers.employee_name', 
-                            'StaffTransfers.designation',
-                            'institution_name', 
-                            'StaffTransfers.school_name', 
-                            'StaffTransfers.school_name_at_transfer', 
-                            'StaffTransfers.staff_type_name', 
-                            'StaffTransfers.aid_name',
-                            'StaffTransfers.status',
-                            'StaffTransfers.stage1_fwd_to_target'
-                            ])
-                 ->join([
-                    'Schools' => [
-                        'table' => 'schools',
-                        'type' => 'INNER',
-                        'conditions' => 'StaffTransfers.udise_number = Schools.udise_code'
-                    ],
-                    'Clusters' => [
-                        'table' => 'clusters',
-                        'type' => 'INNER',
-                        'conditions' => 'Clusters.code = Schools.cluster_code'
-                    ],
-                    'Blocks' => [
-                        'table' => 'blocks',
-                        'type' => 'INNER',
-                        'conditions' => 'Blocks.code = Clusters.block_code::int'
-                    ],
-                    'Districts' => [
-                        'table' => 'districts',
-                        'type' => 'INNER',
-                        'conditions' => 'Districts.code = Blocks.district_code::int'
-                    ],
-                    'Regions' => [
-                        'table' => 'regions',
-                        'type' => 'INNER',
-                        'conditions' => 'Regions.id = Districts.region_id::int' 
-                    ]
-                    
-                ])     
-                ->where([
-                    'StaffTransfers.status' => 'dyd_clerk_desk_pending',
-                    'StaffTransfers.stage1_fwd_to IN' => [1,2],
-                    //'StaffTransfers.stage1_fwd_to_target' => (int) $this->dcode
-                    'Regions.code' => (int)$this->dcode
-                    
-                ])
-                ->orderBy([
-                    'StaffTransfers.id' => 'ASC'
-                ])
-                
-            ->all();
-        /*echo "<pre>";
-        echo "<hr>". $this->dcode;
-        echo count($ng2g);
-        print_r($ng2g);
-        exit;*/
-        $this->set('ng2g', $ng2g);
-    }
-    
-    public function ng2gApproveTransfer()
-    {
-        $this->Authorization->skipAuthorization();
-        $this->request->allowMethod(['post', 'ajax']);
-        $data = $this->request->getData();
-        $files = $this->request->getUploadedFiles();
-        $connection = ConnectionManager::get('default');
-        $connection->begin();
-
-        try {
-            $staffTransferTable = TableRegistry::getTableLocator()->get('StaffTransfers');            
-            if (!empty($data['ng2g_id'])) {
-                $transfer = $staffTransferTable->get($data['ng2g_id']);
-            }else{
-                return $this->response
-                            ->withType('application/json')
-                            ->withStringBody(json_encode([
-                                'success' => false,
-                                'message' => 'Invalid Application'
-                            ]));
-            }
-
-            if($transfer->id < 1){
-                return $this->response
-                            ->withType('application/json')
-                            ->withStringBody(json_encode([
-                                'success' => false,
-                                'message' => 'Invalid Application'
-                            ]));
-            }            
-           
-            $app_stage = 'dyd_clerk_primary_approved';
-            $status= 'dyd_deputy_education_inspector_primary_desk_pending';
-            if($transfer->stage1_fwd_to == 1){
-                $app_stage = 'dyd_clerk_primary_approved';
-            $status= 'dyd_deputy_education_inspector_primary_desk_pending';
-            }else if($transfer->stage1_fwd_to == 2){
-                $app_stage = 'dyd_clerk_secondary_approved';
-                $status= 'dyd_deputy_education_inspector_secondary_desk_pending';
-            }else if($transfer->stage1_fwd_to == 4){
-                $app_stage = 'dyd_clerk_higher_secondary_approved';
-                $status= 'dyd_assistant_deputy_inspector_higher_secondary_desk_pending';
-            }
-
-
-            //'pending'::staff_update_statuses_enum
-            $staffData = [               
-                'status'            => $status, 
-                'dyd_clk_remark'        => $data['app_remark'] ?? null,
-                'dyd_clk_replied_by' => $this->user_id,
-                'dyd_replied_at'  =>  time()           
-
-            ];
-            $config = Configure::read('ESDL');
-            //staff/<staff_id>/transfers
-            //staff/<staff_id>/docs
-            $bucketPath = $config['mode'].'/staff/transfers/'.$transfer->id;
-
-           
-
-            if (!empty($data['app_doc']) && $data['app_doc']->getError() === UPLOAD_ERR_OK) {
-
-                $file = $data['app_doc'];
-                
-                if ($file->getClientMediaType() !== 'application/pdf') {
-                    return $this->response
-                        ->withType('application/json')
-                        ->withStringBody(json_encode([
-                            'success' => false,
-                            'message' => 'Must be a PDF File'
-                        ]));
-                }
-
-                if ($file->getSize() > (2 * 1024 * 1024)) {
-                    return $this->response
-                        ->withType('application/json')
-                        ->withStringBody(json_encode([
-                            'success' => false,
-                            'message' => 'Exceeds 2MB limit File'
-                        ]));
-                }
-
-                if (!$file || $file->getError() !== UPLOAD_ERR_OK) {
-                    return $this->response
-                        ->withType('application/json')
-                        ->withStringBody(json_encode([
-                            'success' => false,
-                            'message' => 'Invalid File'
-                        ]));
-                    //$this->Flash->error('Invalid file');
-                }
-
-
-                // Get temp path safely
-                $tmpPath = $file->getStream()->getMetadata('uri');
-
-                // Extract extension (safe)
-                $extension = pathinfo($file->getClientFilename(), PATHINFO_EXTENSION);
-
-                // New filename
-                $newFileName = 'dyd_clk_replied_file.' . $extension;
-
-                // Create NEW UploadedFile object
-                $renamedFile = new UploadedFile(
-                    $tmpPath,
-                    $file->getSize(),
-                    $file->getError(),
-                    $newFileName,
-                    $file->getClientMediaType()
-                );
-
-                $storage = new EsdlStorageService();
-                $fileName = $storage->upload($renamedFile, $bucketPath);
-
-                $staffData['dyd_clk_replied_file'] = $fileName;
-            } 
-    
-            
-            $transfer = $staffTransferTable->patchEntity($transfer, $staffData);
-
-            if ($transfer->hasErrors()) {
-                return $this->response
-                    ->withType('application/json')
-                    ->withStringBody(json_encode([
-                        'success' => false,
-                        'message' => 'Unable to upload file'
-                    ]));
-            }
-
-            if (!$staffTransferTable->save($transfer)) {
-                return $this->response
-                    ->withType('application/json')
-                    ->withStringBody(json_encode([
-                        'success' => false,
-                        'message' => 'Unable to approve staff transfer'
-                    ]));
-            }
-            $ng2g_id = $transfer->id;            
-            $stTime = time();
-            $ng2gApplicationLogsTable = $this->fetchTable('Ng2gApplicationLogs');
-            $logData = [
-                'ng2g_id'      => $ng2g_id,
-                'transaction_id' => $stTime,
-                'app_stage'    => $app_stage,
-                'stage_remark' => $data['app_remark'] ?? null,
-                'stage_doc' => $fileName,
-                'created_by'   => $this->user_id,
-                'created_at'   => $stTime
-            ];
-
-            $log = $ng2gApplicationLogsTable->newEntity($logData);
-
-            if (!$ng2gApplicationLogsTable->save($log)){
-                $connection->rollback();
-                return $this->response
-                    ->withType('application/json')
-                    ->withStringBody(json_encode([
-                        'success' => false,
-                        'message' => 'Unable to Approve Application'
-                    ]));  
-            }
-
-            $connection->commit();
-            return $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode([
-                    'success' => true,
-                    'id' => $transfer->id,
-                    'message' => 'Transfer application approved successfully'
-                ]));
-
-           
-
-        } catch (\Throwable $e) {
-            $connection->rollback();
-
-            return $this->response
-                ->withStatus(422)
-                ->withType('application/json')
-                ->withStringBody(json_encode([
-                    'status' => false,
-                    'error' => $e->getMessage()
-                ]));
-        }
-    }
- 
-    public function ng2gRejectTransfer()
-    {
-        $this->Authorization->skipAuthorization();
-        $this->request->allowMethod(['post', 'ajax']);
-        $data = $this->request->getData();
-        
-        /*echo "<pre>";
-       
-        print_r( $data);
-        exit;*/
-        $files = $this->request->getUploadedFiles();
-
-        $connection = ConnectionManager::get('default');
-        $connection->begin();
-
-        try {
-           
-           
-            $staffTransferTable = TableRegistry::getTableLocator()->get('StaffTransfers');
-            
-            if (!empty($data['ng2g_id'])) {
-                $transfer = $staffTransferTable->get($data['ng2g_id']);
-            }else{
-                return $this->response
-                            ->withType('application/json')
-                            ->withStringBody(json_encode([
-                                'success' => false,
-                                'message' => 'Invalid Application'
-                            ]));
-            }
-
-            if($transfer->id < 1){
-                return $this->response
-                            ->withType('application/json')
-                            ->withStringBody(json_encode([
-                                'success' => false,
-                                'message' => 'Invalid Application'
-                            ]));
-            }
-        
-            
-            //'pending'::staff_update_statuses_enum
-            $staffData = [               
-                'status'            => 'dyd_clerk_rejected', 
-                'dyd_clk_remark'        => $data['reject_remark'] ?? null,
-                'dyd_clk_replied_by' => $this->user_id,
-                'dyd_clk_replied_at'  =>  time()           
-
-            ];
-            $config = Configure::read('ESDL');
-            //staff/<staff_id>/transfers
-            //staff/<staff_id>/docs
-            $bucketPath = $config['mode'].'/staff/transfers/'.$transfer->id;
-
-            
-                
-
-            if (!empty($data['reject_doc']) && $data['reject_doc']->getError() === UPLOAD_ERR_OK) {
-
-                $file = $data['reject_doc'];
-                
-                if ($file->getClientMediaType() !== 'application/pdf') {
-                    return $this->response
-                        ->withType('application/json')
-                        ->withStringBody(json_encode([
-                            'success' => false,
-                            'message' => 'Must be a PDF File'
-                        ]));
-                }
-
-                if ($file->getSize() > (2 * 1024 * 1024)) {
-                    return $this->response
-                        ->withType('application/json')
-                        ->withStringBody(json_encode([
-                            'success' => false,
-                            'message' => 'Exceeds 2MB limit File'
-                        ]));
-                }
-
-                if (!$file || $file->getError() !== UPLOAD_ERR_OK) {
-                    return $this->response
-                        ->withType('application/json')
-                        ->withStringBody(json_encode([
-                            'success' => false,
-                            'message' => 'Invalid File'
-                        ]));
-                    //$this->Flash->error('Invalid file');
-                }
-
-
-                // Get temp path safely
-                $tmpPath = $file->getStream()->getMetadata('uri');
-
-                // Extract extension (safe)
-                $extension = pathinfo($file->getClientFilename(), PATHINFO_EXTENSION);
-
-                // New filename
-                $newFileName = 'dyd_clk_replied_file.' . $extension;
-
-                // Create NEW UploadedFile object
-                $renamedFile = new UploadedFile(
-                    $tmpPath,
-                    $file->getSize(),
-                    $file->getError(),
-                    $newFileName,
-                    $file->getClientMediaType()
-                );
-
-                $storage = new EsdlStorageService();
-                $fileName = $storage->upload($renamedFile, $bucketPath);
-
-                $staffData['dyd_clk_replied_file'] = $fileName;
-            } 
-    
-            
-            $transfer = $staffTransferTable->patchEntity($transfer, $staffData);
-
-            if ($transfer->hasErrors()) {
-                return $this->response
-                    ->withType('application/json')
-                    ->withStringBody(json_encode([
-                        'success' => false,
-                        'message' => 'Unable to upload file'
-                    ]));
-            }
-
-            if (!$staffTransferTable->save($transfer)) {
-                return $this->response
-                    ->withType('application/json')
-                    ->withStringBody(json_encode([
-                        'success' => false,
-                        'message' => 'Unable to reject staff transfer'
-                    ]));
-            }
-
-
-            $app_stage = 'dyd_clerk_primary_rejected';           
-            if($transfer->stage1_fwd_to == 1){
-                $app_stage = 'dyd_clerk_primary_rejected';            
-            }else if($transfer->stage1_fwd_to == 2){
-                $app_stage = 'dyd_clerk_secondary_rejected';              
-            }else if($transfer->stage1_fwd_to == 4){
-                $app_stage = 'dyd_clerk_secondary_rejected';             
-            }
-
-            $ng2g_id = $transfer->id;            
-            $stTime = time();
-            $ng2gApplicationLogsTable = $this->fetchTable('Ng2gApplicationLogs');
-            $logData = [
-                'ng2g_id'      => $ng2g_id,
-                'transaction_id' => $stTime,
-                'app_stage'    => $app_stage,
-                'stage_remark' => $data['reject_remark'] ?? null,
-                'stage_doc' => $fileName,
-                'created_by'   => $this->user_id,
-                'created_at'   => $stTime
-            ];
-
-            $log = $ng2gApplicationLogsTable->newEntity($logData);
-
-            if (!$ng2gApplicationLogsTable->save($log)){
-                $connection->rollback();
-                return $this->response
-                    ->withType('application/json')
-                    ->withStringBody(json_encode([
-                        'success' => false,
-                        'message' => 'Unable to reject Application'
-                    ]));  
-            }
-
-            $connection->commit();
-
-            /* ===============================
-            * 4. JSON Response
-            * =============================== */
-            return $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode([
-                    'success' => true,
-                    'id' => $transfer->id,
-                    'message' => 'Transfer application rejected successfully'
-                ]));
-
-           
-
-        } catch (\Throwable $e) {
-            $connection->rollback();
-
-            return $this->response
-                ->withStatus(422)
-                ->withType('application/json')
-                ->withStringBody(json_encode([
-                    'status' => false,
-                    'error' => $e->getMessage()
-                ]));
-        }
-    }
+   
 
 
      public function advertisementList()
@@ -1991,6 +1408,20 @@ class DivisionClerkController extends AppController
                 'district_code IN' => $regiondistricts
             ]);
 
+            $soaSubquery = $this->fetchTable('StaffOnboardingAppointments')
+                ->find()
+                ->select([
+                    'id' => 'StaffOnboardingAppointments.id',
+                    'staff_id' => 'StaffOnboardingAppointments.staff_id',
+                    'status' => 'StaffOnboardingAppointments.status',
+                ])
+                ->where(['StaffOnboardingAppointments.shalarth_status' => 0])
+                ->distinct(['StaffOnboardingAppointments.staff_id'])
+                ->order([
+                    'StaffOnboardingAppointments.staff_id' => 'ASC',
+                    'StaffOnboardingAppointments.id' => 'DESC'
+                ]);      
+
         $ng2g = $postAdvertisementVacanciesTable->find()
             ->select([
                 'id' => 'PostAdvertisementVacancies.id',
@@ -2008,7 +1439,7 @@ class DivisionClerkController extends AppController
                 END'
             ])
             ->leftJoin(
-                ['SOA' => 'staff_onboarding_appointments'],
+                ['SOA' => $soaSubquery],
                 'CAST(SOA.staff_id AS TEXT) = CAST(PostAdvertisementVacancies.id AS TEXT)'
             )
             ->innerJoin(
@@ -2409,6 +1840,207 @@ class DivisionClerkController extends AppController
         ]);
 
         return $auditTable->save($audit);
+    }
+
+
+    public function shalarthStaffList()
+    {
+      
+        $mnp_npTable = TableRegistry::getTableLocator()->get('MnpNps');
+        $mnp_nps = $mnp_npTable->find()->all();
+        $districtTable = TableRegistry::getTableLocator()->get('Districts');
+        $districts = $districtTable->find()->all();
+        $regionTable = TableRegistry::getTableLocator()->get('Regions');
+        $regions = $regionTable->find()->all();
+        
+        $this->Authorization->skipAuthorization();
+        $this->viewBuilder()->setLayout('recruit/division-clerk');
+
+        $schoolsTable = TableRegistry::getTableLocator()->get('Schools');
+
+        $schools = $schoolsTable->find()->where(['sanstha_code' => $this->username])
+            ->all();
+
+        $casteCategoriesTable = TableRegistry::getTableLocator()->get('CasteCategories');
+        $casteCategoriesDetails = $casteCategoriesTable->find()->all();
+
+       
+        $horizontalCategoriesTable = TableRegistry::getTableLocator()->get('HorizontalCategories');
+        $horizontalCategoriesDetails = $horizontalCategoriesTable->find()->all();
+ 
+              
+        $postAdvertisementVacanciesTable = $this->fetchTable('PostAdvertisementVacancies');
+
+         $regiondistricts = $districtTable->find()
+            ->select(['code'])
+            ->where(['region_id' => $this->did]);
+
+             // Get all Sanstha codes belonging to those districts
+        $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
+            ->select(['code'])
+            ->where([
+                'district_code IN' => $regiondistricts
+            ]);
+
+
+            $soaSubquery = $this->fetchTable('StaffOnboardingAppointments')
+                ->find()
+                ->select([
+                    'id' => 'StaffOnboardingAppointments.id',
+                    'staff_id' => 'StaffOnboardingAppointments.staff_id',
+                    'status' => 'StaffOnboardingAppointments.status',
+                ])
+                ->where(['StaffOnboardingAppointments.shalarth_status' => 1])
+                ->distinct(['StaffOnboardingAppointments.staff_id'])
+                ->order([
+                    'StaffOnboardingAppointments.staff_id' => 'ASC',
+                    'StaffOnboardingAppointments.id' => 'DESC'
+                ]);
+
+        $ng2g = $postAdvertisementVacanciesTable->find()
+            ->select([
+                'id' => 'PostAdvertisementVacancies.id',
+                'post_name' => 'PostAdvertisementVacancies.post_name',
+                'school_name' => 'PostAdvertisementVacancies.school_name',
+                'udise_code' => 'PostAdvertisementVacancies.school_udise_code',
+                'post_id' => 'PostAdvertisementVacancies.post_id',
+                'category' => 'PostAdvertisementVacancies.category',
+                'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+                'status' => 'SOA.status',
+                'soa_id' =>'SOA.id',
+                'is_onboarding_submitted' => 'CASE
+                    WHEN SOA.id IS NOT NULL THEN 1
+                    ELSE 0
+                END'
+            ])
+            ->leftJoin(
+                ['SOA' => $soaSubquery],
+                'CAST(SOA.staff_id AS TEXT) = CAST(PostAdvertisementVacancies.id AS TEXT)'
+            )
+            ->innerJoin(
+                ['PostAdvertisement' => 'post_advertisement'],
+                'PostAdvertisement.id = PostAdvertisementVacancies.post_advertisement_id'
+            )
+            ->where([
+                'PostAdvertisement.status' => 'approved',
+                'SOA.id IS NOT' => null,
+                'PostAdvertisement.institution_code IN' => $districtSansthaCodes  
+            ])
+            
+            ->order([
+                'PostAdvertisement.created_at' => 'DESC',
+                'PostAdvertisementVacancies.id' => 'ASC'
+            ])
+            ->all();
+
+
+
+       //echo "<pre>"; print_r($ng2g);  exit;
+                    
+        $this->set('ng2g', $ng2g);
+        $this->set('schools', $schools);
+        $this->set('casteCategories', $casteCategoriesDetails); 
+        $this->set('horizontalCategories', $horizontalCategoriesDetails);  
+        $this->set('mnp_nps', $mnp_nps);
+        $this->set('districts', $districts);
+        $this->set('regions', $regions);
+
+
+    }
+
+
+    public function staffOnboardShalarthForward()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->request->allowMethod(['post', 'ajax']);
+        $data = $this->request->getData();
+        $files = $this->request->getUploadedFiles();
+        $connection = ConnectionManager::get('default');
+        $connection->begin();
+        $identity = $this->request->getAttribute('identity');
+        $userId = $identity ? $identity->getIdentifier() : null;  
+
+        try {
+            $StaffOnboardingAppointmentsTable = TableRegistry::getTableLocator()->get('StaffOnboardingAppointments');            
+            if (!empty($data['app_id'])) {
+                $onboard = $StaffOnboardingAppointmentsTable->get($data['app_id']);
+            }else{
+                return $this->response
+                            ->withType('application/json')
+                            ->withStringBody(json_encode([
+                                'success' => false,
+                                'message' => 'Invalid Application ID'
+                            ]));
+            }
+
+            if($onboard->id < 1){
+                return $this->response
+                            ->withType('application/json')
+                            ->withStringBody(json_encode([
+                                'success' => false,
+                                'message' => 'Invalid Application'
+                            ]));
+            }
+            
+          
+            $staffData = [               
+                'status'            => 'Forwarded_dyd_clerk',
+                'remark'            => trim($data['remark'] ?? '')
+
+            ];
+           
+            $onboard = $StaffOnboardingAppointmentsTable->patchEntity($onboard, $staffData);
+
+            if ($onboard->hasErrors()) {
+                $connection->rollback();
+                return $this->response
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Unable to upload file'
+                    ]));
+            }
+
+            if (!$StaffOnboardingAppointmentsTable->save($onboard)) {
+                $connection->rollback();
+                return $this->response
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Unable to forward Staff Onboarding application'
+                    ]));
+            }
+
+          $this->addApplicationLog(
+                                    $onboard->id,
+                                    'forward_to_dyd_clerk',
+                                    $userId,
+                                    $data['remark'] ?? null,
+                                    $fileName ?? null,
+                                );
+            
+            $connection->commit();
+            return $this->response
+                ->withType('application/json')
+                ->withStringBody(json_encode([
+                    'success' => true,
+                    'id' => $onboard->id,
+                    'message' => 'Staff Onboarding application forwarded successfully'
+                ]));
+
+           
+
+        } catch (\Throwable $e) {
+            $connection->rollback();
+
+            return $this->response
+                ->withStatus(422)
+                ->withType('application/json')
+                ->withStringBody(json_encode([
+                    'status' => false,
+                    'error' => $e->getMessage()
+                ]));
+        }
     }
 
   }
