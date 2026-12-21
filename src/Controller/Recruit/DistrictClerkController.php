@@ -49,7 +49,8 @@ class DistrictClerkController extends AppController
             'staffOnboardReject',
             'staffOnboardForward',
             'addApplicationLog',
-            'updateAdvertisementEducationLevel'
+            'updateAdvertisementEducationLevel',
+            'deleteAdvertisement'
         ]);
 
         $user = $this->request->getAttribute('identity');
@@ -1031,7 +1032,7 @@ class DistrictClerkController extends AppController
             ])
             ->contain(['PostAdvertisementVacancies'])
             ->where([
-                'PostAdvertisement.is_direct_approved' => 0,
+                'PostAdvertisement.is_direct_approved' => 1,
                 'PostAdvertisement.is_primary' => 0,
                 'PostAdvertisement.secondary' => 0,
                 'PostAdvertisement.higher_secondary' => 0,
@@ -1083,11 +1084,11 @@ class DistrictClerkController extends AppController
         $advertisement = $postAdvertisementTable->find()
             ->where([
                 'PostAdvertisement.id' => $advertisementId,
-                'PostAdvertisement.is_direct_approved' => 0,
+                'PostAdvertisement.is_direct_approved' => 1,
                 'PostAdvertisement.is_primary' => 0,
                 'PostAdvertisement.secondary' => 0,
                 'PostAdvertisement.higher_secondary' => 0,
-                'PostAdvertisement.institution_code IN' => $districtSansthaCodes,
+                //'PostAdvertisement.institution_code IN' => $districtSansthaCodes,
             ])
             ->first();
 
@@ -1118,6 +1119,93 @@ class DistrictClerkController extends AppController
         return $this->redirect([
             'action' => 'unqualifiedAdvertisements',
         ]);
+    }
+
+    public function deleteAdvertisement()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->request->allowMethod(['post']);
+
+        $idInput = $this->request->getData('id');
+        $advertisementId = is_scalar($idInput)
+            ? filter_var((string)$idInput, FILTER_VALIDATE_INT)
+            : false;
+
+        if ($advertisementId === false || $advertisementId < 1) {
+            $this->Flash->error('वैध जाहिरात निवडा.');
+            return $this->redirect(['action' => 'unqualifiedAdvertisements']);
+        }
+
+        $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
+            ->select(['code'])
+            ->where(['district_code' => (int)$this->dcode]);
+
+        $advertisementsTable = $this->fetchTable('PostAdvertisement');
+        $advertisement = $advertisementsTable->find()
+            ->where([
+                'PostAdvertisement.id' => $advertisementId,
+                'PostAdvertisement.is_direct_approved' => 1,
+                'PostAdvertisement.is_primary' => 0,
+                'PostAdvertisement.secondary' => 0,
+                'PostAdvertisement.higher_secondary' => 0,
+                //'PostAdvertisement.institution_code IN' => $districtSansthaCodes,
+            ])
+            ->contain(['PostAdvertisementVacancies'])
+            ->first();
+
+        if ($advertisement === null) {
+            $this->Flash->error('जाहिरात उपलब्ध नाही किंवा ती हटवता येत नाही.');
+            return $this->redirect(['action' => 'unqualifiedAdvertisements']);
+        }
+
+        $vacancyIds = [];
+        foreach ($advertisement->post_advertisement_vacancies as $vacancy) {
+            $vacancyIds[] = (string)$vacancy->id;
+        }
+
+        if (!empty($vacancyIds)) {
+            $onboardingTable = $this->fetchTable('StaffOnboardingAppointments');
+            $linkedOnboardingCount = $onboardingTable->find()
+                ->where(['staff_id IN' => $vacancyIds])
+                ->count();
+
+            if ($linkedOnboardingCount > 0) {
+                $this->Flash->error('अर्जदार किंवा ऑनबोर्डिंग नोंद असल्याने ही जाहिरात हटवता येणार नाही.');
+                return $this->redirect(['action' => 'unqualifiedAdvertisements']);
+            }
+        }
+
+        $connection = ConnectionManager::get('default');
+        $connection->begin();
+
+        try {
+            $this->fetchTable('PostAdvertisementAuditLogs')->deleteAll([
+                'post_advertisement_id' => $advertisementId,
+            ]);
+            $this->fetchTable('PostAdvertisementUploadTokens')->deleteAll([
+                'post_advertisement_id' => (string)$advertisementId,
+            ]);
+            $this->fetchTable('PostAdvertisementVacancies')->deleteAll([
+                'post_advertisement_id' => $advertisementId,
+            ]);
+
+            if (!$advertisementsTable->delete($advertisement)) {
+                throw new \RuntimeException('Could not delete post advertisement.');
+            }
+
+            $connection->commit();
+            $this->Flash->success('जाहिरात आणि संबंधित डेटा यशस्वीरित्या हटवला.');
+        } catch (\Throwable $exception) {
+            $connection->rollback();
+            Log::error(sprintf(
+                'Could not delete post advertisement %d: %s',
+                $advertisementId,
+                $exception->getMessage()
+            ));
+            $this->Flash->error('जाहिरात आणि संबंधित डेटा हटवता आला नाही.');
+        }
+
+        return $this->redirect(['action' => 'unqualifiedAdvertisements']);
     }
 
     public function nonteachingDataCheck()

@@ -3,7 +3,7 @@
         <div>
             <h4 class="mb-1">शैक्षणिक स्तर निवडलेली नसलेली जाहिरात</h4>
             <p class="text-muted mb-0">
-                थेट मंजुरी नसलेल्या आणि कोणताही शैक्षणिक स्तर निवडलेला नसलेल्या जाहिराती.
+                थेट मंजुरी दिलेल्या आणि कोणताही शैक्षणिक स्तर निवडलेला नसलेल्या जाहिराती.
             </p>
         </div>
         <span class="badge bg-primary fs-6">
@@ -100,7 +100,7 @@
                                         'url' => [
                                             'prefix' => 'Recruit',
                                             'controller' => 'DistrictClerk',
-                                            'action' => 'updateAdvertisementEducationLevel1',
+                                            'action' => 'updateAdvertisementEducationLevel',
                                         ],
                                     ]) ?>
                                     <?= $this->Form->hidden('id', [
@@ -117,6 +117,23 @@
                                     ) ?>
                                     <?= $this->Form->button('अद्ययावत करा', [
                                         'class' => 'btn btn-sm btn-primary',
+                                    ]) ?>
+                                    <?= $this->Form->end() ?>
+                                    <?= $this->Form->create(null, [
+                                        'url' => [
+                                            'prefix' => 'Recruit',
+                                            'controller' => 'DistrictClerk',
+                                            'action' => 'deleteAdvertisement',
+                                        ],
+                                        'class' => 'mt-2',
+                                        'onsubmit' => 'return confirm("ही जाहिरात आणि संबंधित डेटा हटवायचा आहे का?");',
+                                    ]) ?>
+                                    <?= $this->Form->hidden('id', [
+                                        'value' => $advertisement->id,
+                                    ]) ?>
+                                    <?= $this->Form->button('हटवा', [
+                                        'type' => 'submit',
+                                        'class' => 'btn btn-sm btn-danger',
                                     ]) ?>
                                     <?= $this->Form->end() ?>
                                 </td>
