@@ -1034,9 +1034,9 @@ class DistrictClerkController extends AppController
             ->where([
                 'PostAdvertisement.is_direct_approved' => 1,
                 'PostAdvertisement.is_primary' => 0,
-                'PostAdvertisement.secondary' => 0,
+                'PostAdvertisement.secondary' => 1,
                 'PostAdvertisement.higher_secondary' => 0,
-                //'PostAdvertisement.institution_code IN' => $districtSansthaCodes,
+                //'PostAdvertisement.institution_code' => '271411SC060',
             ])
             ->order(['PostAdvertisement.created_at' => 'DESC'])
             ->all();
@@ -1146,9 +1146,9 @@ class DistrictClerkController extends AppController
                 'PostAdvertisement.id' => $advertisementId,
                 'PostAdvertisement.is_direct_approved' => 1,
                 'PostAdvertisement.is_primary' => 0,
-                'PostAdvertisement.secondary' => 0,
+                'PostAdvertisement.secondary' => 1,
                 'PostAdvertisement.higher_secondary' => 0,
-                //'PostAdvertisement.institution_code IN' => $districtSansthaCodes,
+                'PostAdvertisement.institution_code' => '271411SC060',
             ])
             ->contain(['PostAdvertisementVacancies'])
             ->first();

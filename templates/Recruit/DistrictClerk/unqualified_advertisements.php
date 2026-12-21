@@ -116,7 +116,7 @@
                                         ]
                                     ) ?>
                                     <?= $this->Form->button('अद्ययावत करा', [
-                                        'class' => 'btn btn-sm btn-primary',
+                                        'class' => 'btn btn-sm btn-primary d-none',
                                     ]) ?>
                                     <?= $this->Form->end() ?>
                                     <?= $this->Form->create(null, [
@@ -133,7 +133,7 @@
                                     ]) ?>
                                     <?= $this->Form->button('हटवा', [
                                         'type' => 'submit',
-                                        'class' => 'btn btn-sm btn-danger',
+                                        'class' => 'btn btn-sm btn-danger d-none',
                                     ]) ?>
                                     <?= $this->Form->end() ?>
                                 </td>
