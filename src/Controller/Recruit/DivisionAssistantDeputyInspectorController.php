@@ -892,8 +892,8 @@ $districtTable = $this->fetchTable('Districts');
         $postWorkingTable = $this->fetchTable('PostWorking');
 
         $postAdvertisementTable = $this->fetchTable('PostAdvertisement');
-        $ng2g = $postAdvertisementTable->getAdvertisementHSList();
-
+        $ng2g = $postAdvertisementTable->getAdvertisementHSdistrictList(null, null, null, $regiondistricts);     
+       
         
        
        

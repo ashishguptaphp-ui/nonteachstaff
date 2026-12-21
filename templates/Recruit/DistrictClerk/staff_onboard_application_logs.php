@@ -7,20 +7,10 @@
         <span class="badge bg-primary fs-6">
             एकूण नोंदी: <?= h(count($applicationLogs)) ?>
         </span>
-        <div class="d-flex flex-wrap gap-2">
-            <a
-                class="btn btn-outline-secondary"
-                href="<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'DistrictClerk', 'action' => 'postAdvertisementAuditLogs']) ?>"
-            >
-                जाहिरात ऑडिट लॉग
-            </a>
-            <a
-                class="btn btn-outline-primary"
-                href="<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'DistrictClerk', 'action' => 'availableVacantPosts']) ?>"
-            >
-                उपलब्ध रिक्त पदे
-            </a>
-        </div>
+
+         <?php echo $this->element('recruit/districtclerk/menu');?>
+
+      
     </div>
 
     <div class="card">

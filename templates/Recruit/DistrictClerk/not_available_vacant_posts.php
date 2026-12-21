@@ -9,6 +9,8 @@
         <span class="badge bg-secondary fs-6">
             एकूण नोंद केलेली पदे: <?= h(count($vacancies)) ?>
         </span>
+
+         <?php echo $this->element('recruit/districtclerk/menu');?>
         <div class="d-flex flex-wrap gap-2">
             <a
                 class="btn btn-outline-primary"

@@ -49,7 +49,7 @@ class DistrictClerkController extends AppController
             'staffOnboardReject',
             'staffOnboardForward',
             'addApplicationLog',
-            'shalarthStaffList',
+            'updateAdvertisementEducationLevel'
         ]);
 
         $user = $this->request->getAttribute('identity');
@@ -964,7 +964,7 @@ class DistrictClerkController extends AppController
                 'DdoVacantMaster.post_name' => 'ASC',
             ])
             ->all();
-//available-vacant-posts
+        //available-vacant-posts
         $this->set('vacancies', $vacancies);
     }
 
@@ -1005,8 +1005,119 @@ class DistrictClerkController extends AppController
                 'DdoVacantMaster.post_name' => 'ASC',
             ])
             ->all();
-//not-available-vacant-posts
+        //not-available-vacant-posts
         $this->set('vacancies', $vacancies);
+    }
+
+    public function unqualifiedAdvertisements()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->viewBuilder()->setLayout('recruit-district-clerk');
+
+        $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
+            ->select(['code'])
+            ->where(['district_code' => (int)$this->dcode]);
+        $advertisementsTable = $this->fetchTable('PostAdvertisement');
+        $advertisements = $advertisementsTable->find()
+            ->select([
+                'PostAdvertisement.id',
+                'PostAdvertisement.institution_name',
+                'PostAdvertisement.institution_code',
+                'PostAdvertisement.created_at',
+                'PostAdvertisement.status',
+                'PostAdvertisement.is_primary',
+                'PostAdvertisement.secondary',
+                'PostAdvertisement.higher_secondary',
+            ])
+            ->contain(['PostAdvertisementVacancies'])
+            ->where([
+                'PostAdvertisement.is_direct_approved' => 0,
+                'PostAdvertisement.is_primary' => 0,
+                'PostAdvertisement.secondary' => 0,
+                'PostAdvertisement.higher_secondary' => 0,
+                //'PostAdvertisement.institution_code IN' => $districtSansthaCodes,
+            ])
+            ->order(['PostAdvertisement.created_at' => 'DESC'])
+            ->all();
+
+        $this->set('advertisements', $advertisements);
+        $this->set('educationLevelOptions', [
+            'is_primary' => 'प्राथमिक',
+            'secondary' => 'माध्यमिक',
+            'higher_secondary' => 'उच्च माध्यमिक',
+        ]);
+    }
+
+    public function updateAdvertisementEducationLevel()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->request->allowMethod(['post']);
+
+        $idInput = $this->request->getData('id');
+        $advertisementId = is_scalar($idInput)
+            ? filter_var((string)$idInput, FILTER_VALIDATE_INT)
+            : false;
+        $educationLevel = $this->request->getData('education_level');
+        $educationLevelFields = [
+            'is_primary',
+            'secondary',
+            'higher_secondary',
+        ];
+
+        if (
+            $advertisementId === false ||
+            $advertisementId < 1 ||
+            !is_string($educationLevel) ||
+            !in_array($educationLevel, $educationLevelFields, true)
+        ) {
+            $this->Flash->error('कृपया वैध शैक्षणिक स्तर निवडा.');
+            return $this->redirect([
+                'action' => 'unqualifiedAdvertisements',
+            ]);
+        }
+
+        $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
+            ->select(['code'])
+            ->where(['district_code' => (int)$this->dcode]);
+        $postAdvertisementTable = $this->fetchTable('PostAdvertisement');
+        $advertisement = $postAdvertisementTable->find()
+            ->where([
+                'PostAdvertisement.id' => $advertisementId,
+                'PostAdvertisement.is_direct_approved' => 0,
+                'PostAdvertisement.is_primary' => 0,
+                'PostAdvertisement.secondary' => 0,
+                'PostAdvertisement.higher_secondary' => 0,
+                'PostAdvertisement.institution_code IN' => $districtSansthaCodes,
+            ])
+            ->first();
+
+        if ($advertisement === null) {
+            $this->Flash->error('जाहिरात उपलब्ध नाही किंवा ती अद्ययावत करता येत नाही.');
+            return $this->redirect([
+                'action' => 'unqualifiedAdvertisements',
+            ]);
+        }
+
+        foreach ($educationLevelFields as $field) {
+            $advertisement->{$field} = $field === $educationLevel ? 1 : 0;
+        }
+
+        if (!$postAdvertisementTable->save($advertisement)) {
+            Log::error(sprintf(
+                'Could not update education level for post advertisement %d: %s',
+                $advertisementId,
+                json_encode($advertisement->getErrors(), JSON_UNESCAPED_UNICODE)
+            ));
+            $this->Flash->error('शैक्षणिक स्तर अद्ययावत करता आला नाही.');
+            return $this->redirect([
+                'action' => 'unqualifiedAdvertisements',
+            ]);
+        }
+
+        $this->Flash->success('शैक्षणिक स्तर यशस्वीरित्या अद्ययावत केला.');
+        return $this->redirect([
+            'action' => 'unqualifiedAdvertisements',
+        ]);
     }
 
     public function nonteachingDataCheck()
@@ -1123,7 +1234,7 @@ class DistrictClerkController extends AppController
                 'CAST(Schools.udise_code AS VARCHAR) = DdoVacantMaster.school_udise_code'
             )
             ->where([
-                'Schools.sanstha_code IN' => $districtSansthaCodes,
+                //'Schools.sanstha_code IN' => $districtSansthaCodes,
             ]);
 
         $applicationLogs = $this->fetchTable('StaffOnboardApplicationLogs')->find()
@@ -1226,7 +1337,7 @@ class DistrictClerkController extends AppController
 
             return (int)$right->id <=> (int)$left->id;
         });
-//sanstha-school-applications
+        //sanstha-school-applications
         $this->set('applications', $applications);
     }
 

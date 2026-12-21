@@ -61,7 +61,9 @@ class DivisionController extends AppController
             'advertisementPostApprovel',
             'advertisementRejectPrepare',
             'advertisementPostApprovelDYD',
-            'advertisementGenrateFile'
+            'advertisementGenrateFile',
+            'shalarthStaffList',
+            'staffOnboardShalarthForward'
         ]);
 
         $user = $this->request->getAttribute('identity');

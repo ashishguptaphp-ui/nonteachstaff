@@ -9,38 +9,8 @@
         <span class="badge bg-primary fs-6">
             एकूण उपलब्ध रिक्त पदे: <?= h(count($vacancies)) ?>
         </span>
-        <div class="d-flex flex-wrap gap-2">
-            <a
-                class="btn btn-outline-secondary"
-                href="<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'DistrictClerk', 'action' => 'notAvailableVacantPosts']) ?>"
-            >
-                आधी नोंद केलेली पदे
-            </a>
-            <a
-                class="btn btn-outline-primary"
-                href="<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'DistrictClerk', 'action' => 'advertisementList']) ?>"
-            >
-                जाहिरात यादीकडे परत जा
-            </a>
-
-
-            <a class="nav-link " href="<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'DistrictClerk', 'action' => 'postAdvertisementAuditLogs']); ?>">
-              Advertisement Audit Logs
-            </a>
-         
-
-   
-            <a class="nav-link " href="<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'DistrictClerk', 'action' => 'staffOnboardApplicationLogs']); ?>">
-              Staff Onboarding Logs
-            </a>
-     
-               <a class="nav-link " href="<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'DistrictClerk', 'action' => 'nonteachingDataCheck']); ?>">
-              Non-teaching Data Check
-            </a>
-
-         
-         
-        </div>
+       <?php echo $this->element('recruit/districtclerk/menu');?>
+       
     </div>
 
     <div class="card">

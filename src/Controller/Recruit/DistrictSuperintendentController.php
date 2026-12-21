@@ -44,7 +44,7 @@ class DistrictSuperintendentController extends AppController
         [
             'ng2gApproveTransfer','ng2gRejectTransfer',
             'advertisementVacancyAjax','advertisementPostforword',
-            'staffOnboardForward','shalarthStaffList'
+            'staffOnboardForward'
         ]);
 
 
@@ -1516,101 +1516,6 @@ $soaSubquery = $this->fetchTable('StaffOnboardingAppointments')
     }
     
 
-    public function shalarthStaffList()
-    {
-      
-        $mnp_npTable = TableRegistry::getTableLocator()->get('MnpNps');
-        $mnp_nps = $mnp_npTable->find()->all();
-        $districtTable = TableRegistry::getTableLocator()->get('Districts');
-        $districts = $districtTable->find()->all();
-        $regionTable = TableRegistry::getTableLocator()->get('Regions');
-        $regions = $regionTable->find()->all();
-        
-        $this->Authorization->skipAuthorization();
-        $this->viewBuilder()->setLayout('recruit-district-superintendent');
-
-        $schoolsTable = TableRegistry::getTableLocator()->get('Schools');
-
-        $schools = $schoolsTable->find()->where(['sanstha_code' => $this->username])
-            ->all();
-
-        $casteCategoriesTable = TableRegistry::getTableLocator()->get('CasteCategories');
-        $casteCategoriesDetails = $casteCategoriesTable->find()->all();
-
-       
-        $horizontalCategoriesTable = TableRegistry::getTableLocator()->get('HorizontalCategories');
-        $horizontalCategoriesDetails = $horizontalCategoriesTable->find()->all();
- 
-              
-        $postAdvertisementVacanciesTable = $this->fetchTable('PostAdvertisementVacancies');
-
-        $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
-            ->select(['code'])
-            ->where(['district_code' => (int)$this->dcode]);
-
-            $soaSubquery = $this->fetchTable('StaffOnboardingAppointments')
-                ->find()
-                ->select([
-                    'id' => 'StaffOnboardingAppointments.id',
-                    'staff_id' => 'StaffOnboardingAppointments.staff_id',
-                    'status' => 'StaffOnboardingAppointments.status',
-                ])
-                ->where(['StaffOnboardingAppointments.shalarth_status' => 1])
-                ->distinct(['StaffOnboardingAppointments.staff_id'])
-                ->order([
-                    'StaffOnboardingAppointments.staff_id' => 'ASC',
-                    'StaffOnboardingAppointments.id' => 'DESC'
-                ]);
-
-        $ng2g = $postAdvertisementVacanciesTable->find()
-            ->select([
-                'id' => 'PostAdvertisementVacancies.id',
-                'post_name' => 'PostAdvertisementVacancies.post_name',
-                'school_name' => 'PostAdvertisementVacancies.school_name',
-                'udise_code' => 'PostAdvertisementVacancies.school_udise_code',
-                'post_id' => 'PostAdvertisementVacancies.post_id',
-                'category' => 'PostAdvertisementVacancies.category',
-                'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
-                'status' => 'SOA.status',
-                'soa_id' =>'SOA.id',
-                'is_onboarding_submitted' => 'CASE
-                    WHEN SOA.id IS NOT NULL THEN 1
-                    ELSE 0
-                END'
-            ])
-            ->leftJoin(
-                ['SOA' => $soaSubquery],
-                'CAST(SOA.staff_id AS TEXT) = CAST(PostAdvertisementVacancies.id AS TEXT)'
-            )
-            ->innerJoin(
-                ['PostAdvertisement' => 'post_advertisement'],
-                'PostAdvertisement.id = PostAdvertisementVacancies.post_advertisement_id'
-            )
-            ->where([
-                'PostAdvertisement.status' => 'approved',
-                'SOA.id IS NOT' => null,
-                'PostAdvertisement.institution_code IN' => $districtSansthaCodes  
-            ])
-            
-            ->order([
-                'PostAdvertisement.created_at' => 'DESC',
-                'PostAdvertisementVacancies.id' => 'ASC'
-            ])
-            ->all();
-
-
-
-       //echo "<pre>"; print_r($ng2g);  exit;
-                    
-        $this->set('ng2g', $ng2g);
-        $this->set('schools', $schools);
-        $this->set('casteCategories', $casteCategoriesDetails); 
-        $this->set('horizontalCategories', $horizontalCategoriesDetails);  
-        $this->set('mnp_nps', $mnp_nps);
-        $this->set('districts', $districts);
-        $this->set('regions', $regions);
-
-
-    }
+   
 
   }

@@ -1,3 +1,4 @@
+ <?php echo $this->element('recruit/districtclerk/menu');?> 
 <div class="container-fluid py-3">
     <div class="mb-4">
         <h4 class="mb-1">Non-teaching Data Check</h4>

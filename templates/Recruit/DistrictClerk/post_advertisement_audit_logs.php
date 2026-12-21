@@ -7,6 +7,9 @@
         <span class="badge bg-primary fs-6">
             एकूण नोंदी: <?= h(count($auditLogs)) ?>
         </span>
+
+         <?php echo $this->element('recruit/districtclerk/menu');?>
+         
         <div class="d-flex flex-wrap gap-2">
             <a
                 class="btn btn-outline-secondary"
