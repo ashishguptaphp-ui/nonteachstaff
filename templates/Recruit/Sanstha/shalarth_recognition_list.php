@@ -2090,10 +2090,16 @@ function loadonBoardingDetails(caseId, staffObject) {
     $('#udiseNumber_onboard').text(staffObject.udise_code || '');
     $('#schoolName_onboard').text(staffObject.school_name || '');
     $('#appointmentDate').val(staffObject.date_of_joining || '');
+    const postNames = {
+            'Junior Clerk': 'कनिष्ठ लिपिक',
+            'Lab Assistant': 'प्रयोगशाळा सहाय्यक',
+            'Librarian(Full Time)': 'ग्रंथपाल (पूर्णवेळ)'
+        };
+
      postNameMarathi = (postNames[empNameDetails] || empNameDetails)+ '('+empNameDetails+')';
     $('#empNameDetails').html(empNameDetails);
     $('#empNameDetailsQ').html(postNameMarathi);   
-      
+
     let basicData = {
         institution_code: staffObject.sanstha_code,
         institution_name: staffObject.sanstha_name,
@@ -2297,8 +2303,16 @@ function loadonBoardingDetails(caseId, staffObject) {
             $('#appointmentDate').val(staffObject.date_of_joining);
 
           
+           const postNames = {
+                    'Junior Clerk': 'कनिष्ठ लिपिक',
+                    'Lab Assistant': 'प्रयोगशाळा सहाय्यक',
+                    'Librarian(Full Time)': 'ग्रंथपाल (पूर्णवेळ)'
+                };
+
              empNameDetails = staffObject.post_name ;
+             postNameMarathi = (postNames[empNameDetails] || empNameDetails)+ '('+empNameDetails+')';
             $('#empNameDetails').html(empNameDetails);
+             $('#empNameDetailsQ').html(postNameMarathi);
           
 
             let basicData = {
