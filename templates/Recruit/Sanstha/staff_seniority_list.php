@@ -2298,7 +2298,7 @@ function loadonBoardingDetails(caseId, staffObject) {
 
              empNameDetails = staffObject.post_name ;
               if(empNameDetails == 'Librarian(Full Time)'){
-                empNameDetails = 'Librarian Full Time';
+                empNameDetails = 'ग्रंथपाल (पूर्णवेळ)';
              }
              postNameMarathi = (postNames[empNameDetails] || empNameDetails)+ '('+empNameDetails+')';
             $('#empNameDetails').html(empNameDetails);
