@@ -1059,6 +1059,8 @@ class DivisionDeputyEducationInspectorController extends AppController
                 'post_id' => 'PostAdvertisementVacancies.post_id',
                 'category' => 'PostAdvertisementVacancies.category',
                 'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+                 'institution_code' => 'PostAdvertisement.institution_code',
+                'institution_name' => 'PostAdvertisement.institution_name',
                 'status' => 'SOA.status',
                 'soa_id' =>'SOA.id',
                 'is_onboarding_submitted' => 'CASE
@@ -1315,6 +1317,8 @@ class DivisionDeputyEducationInspectorController extends AppController
                 'post_id' => 'PostAdvertisementVacancies.post_id',
                 'category' => 'PostAdvertisementVacancies.category',
                 'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+                'institution_code' => 'PostAdvertisement.institution_code',
+                'institution_name' => 'PostAdvertisement.institution_name',
                 'status' => 'SOA.status',
                 'soa_id' =>'SOA.id',
                 'is_onboarding_submitted' => 'CASE

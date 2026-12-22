@@ -1431,6 +1431,8 @@ class DivisionClerkController extends AppController
                 'post_id' => 'PostAdvertisementVacancies.post_id',
                 'category' => 'PostAdvertisementVacancies.category',
                 'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+                'institution_code' => 'PostAdvertisement.institution_code',
+                'institution_name' => 'PostAdvertisement.institution_name',
                 'status' => 'SOA.status',
                 'soa_id' =>'SOA.id',
                 'is_onboarding_submitted' => 'CASE
@@ -1457,56 +1459,13 @@ class DivisionClerkController extends AppController
             ])
             ->all();
 
-        $regionDistrictCodes = $districtTable->find()
-            ->select(['code'])
-            ->where(['region_id' => $this->did]);
-        $directApplications = $this->fetchTable('DdoVacantMaster')->find()
-            ->select([
-                'id' => 'DdoVacantMaster.id',
-                'post_name' => 'DdoVacantMaster.post_name',
-                'school_name' => 'Schools.school_name',
-                'udise_code' => 'Schools.udise_code',
-                'post_id' => 'DdoVacantMaster.post_id',
-                'category' => 'DdoVacantMaster.appointment_category',
-                'status' => 'SOA.status',
-                'soa_id' => 'SOA.id',
-                'is_onboarding_submitted' => 'CASE
-                    WHEN SOA.id IS NOT NULL THEN 1
-                    ELSE 0
-                END',
-            ])
-            ->innerJoin(
-                ['Schools' => 'schools'],
-                'CAST(Schools.udise_code AS VARCHAR) = DdoVacantMaster.school_udise_code'
-            )
-            ->innerJoin(
-                ['Sansthas' => 'sansthas'],
-                'Sansthas.code = Schools.sanstha_code'
-            )
-            ->innerJoin(
-                ['SOA' => 'staff_onboarding_appointments'],
-                'CAST(SOA.staff_id AS TEXT) = CAST(DdoVacantMaster.id AS TEXT)'
-            )
-            ->where([
-                'Sansthas.district_code IN' => $regionDistrictCodes,
-                'Schools.school_close' => 'NO',
-            ])
-            ->order([
-                'SOA.created_at' => 'DESC',
-                'DdoVacantMaster.id' => 'ASC',
-            ])
-            ->all();
+       
 
-        $applicationsById = [];
-        foreach (array_merge($directApplications->toArray(), $ng2g->toArray()) as $application) {
-            $applicationsById[(int)$application->soa_id] = $application;
-        }
-        $ng2g = array_values($applicationsById);
-
+        
         $approvedLogDocuments = [];
         $applicationIds = array_map(static function ($post): int {
             return (int)$post->soa_id;
-        }, $ng2g);
+        }, $ng2g->toArray());
 
         if ($applicationIds !== []) {
             $logsTable = $this->fetchTable('StaffOnboardApplicationLogs');
@@ -1906,6 +1865,8 @@ class DivisionClerkController extends AppController
                 'post_id' => 'PostAdvertisementVacancies.post_id',
                 'category' => 'PostAdvertisementVacancies.category',
                 'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+                'institution_code' => 'PostAdvertisement.institution_code',
+                'institution_name' => 'PostAdvertisement.institution_name',
                 'status' => 'SOA.status',
                 'soa_id' =>'SOA.id',
                 'is_onboarding_submitted' => 'CASE

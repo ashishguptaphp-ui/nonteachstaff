@@ -1179,6 +1179,7 @@ class DistrictClerkController extends AppController
         $connection->begin();
 
         try {
+          /*
             $this->fetchTable('PostAdvertisementAuditLogs')->deleteAll([
                 'post_advertisement_id' => $advertisementId,
             ]);
@@ -1192,6 +1193,7 @@ class DistrictClerkController extends AppController
             if (!$advertisementsTable->delete($advertisement)) {
                 throw new \RuntimeException('Could not delete post advertisement.');
             }
+         */
 
             $connection->commit();
             $this->Flash->success('जाहिरात आणि संबंधित डेटा यशस्वीरित्या हटवला.');
@@ -1427,6 +1429,24 @@ class DistrictClerkController extends AppController
         });
         //sanstha-school-applications
         $this->set('applications', $applications);
+    }
+
+    public function sansthaData()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->viewBuilder()->setLayout('recruit-district-clerk');
+
+        $sansthasTable = $this->fetchTable('Sansthas');
+        $sansthas = $sansthasTable->find()
+           // ->where(['Sansthas.district_code' => (int)$this->dcode])
+            ->where(['Sansthas.district_code IS' => null])
+            ->order(['Sansthas.name' => 'ASC'])
+            ->all();
+
+        $this->set([
+            'columns' => $sansthasTable->getSchema()->columns(),
+            'sansthas' => $sansthas,
+        ]);
     }
 
     public function advertisementVacancyAjax()

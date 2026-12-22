@@ -30,6 +30,9 @@
              <a class="btn btn-outline-success " href="<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'DistrictClerk', 'action' => 'sansthaSchoolApplications']); ?>">
               sanstha-school-applications
             </a>
+            <a class="btn btn-outline-primary" href="<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'DistrictClerk', 'action' => 'sansthaData']); ?>">
+              सर्व संस्था माहिती
+            </a>
 
          
          

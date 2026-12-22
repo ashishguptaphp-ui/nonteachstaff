@@ -75,9 +75,18 @@ function isActiveMenu($controller, $action, $currentController, $currentAction, 
                   $currentController,
                   $currentAction,
                   $currentPrefix
-              ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "DivisionAssistantDirector", "action" => "staffSeniorityList"]); ?>"><i class="fas fa-users me-1"></i> उमेदवार निवड मान्यता</a>
+              ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "DivisionAssistantDirector", "action" => "staffSeniorityList"]); ?>"><i class="fas fa-users me-1"></i> वैयक्तिक मान्यता</a>
           </li>
         
+           <li class="nav-item">
+            <a class="nav-link <?= isActiveMenu(
+                  'DivisionClerk',
+                  'shalarthStaffList',
+                  $currentController,
+                  $currentAction,
+                  $currentPrefix
+              ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "DivisionClerk", "action" => "shalarthStaffList"]); ?>"><i class="fas fa-users me-1"></i> 📊 शालार्थ मान्यता</a>
+          </li>
        
         
         <li class="nav-item ms-auto"> <a class="nav-link text-warning" href="<?= $this->Url->build(["controller" => "recruit", "action" => "logout"]); ?>">
