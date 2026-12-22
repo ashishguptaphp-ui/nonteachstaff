@@ -860,6 +860,7 @@ public function getStaffOnboardingDetails()
 
         $matrimonialStatus = $appointmentData['matrimonial_status'] ?? null;
 
+       
         $payScaleName = ($appointmentData['pay_scale']!=null)? $appointmentData['pay_scale'] : '-';
 
             $vacancyReasons = [
@@ -872,6 +873,51 @@ public function getStaffOnboardingDetails()
             ];
             
         $html ='';
+
+        $html .='  <div class="section">
+                        <div class="section-title">👤 <span >'.($appointmentData['vacancyData']['post_name'] ?? '').'</span></div>
+                        <input type="hidden" id="appointmentDate" name="appointmentDate" class="form-control">
+                        <div class="row mb-2">
+                            <div class="col-md-3">
+                                <label for="institutionCode" class="form-label marathi-label">संस्था कोड <span class="english-label">(Institution Code)</span> &rarr; <span class="txtval">'.($appointmentData['ng2g']['institution_code'] ?? '').'</span></label>                            
+                            </div>
+                            <div class="col-md-6">                            
+                                <label for="institutionName" class="form-label marathi-label">संस्थेचे नाव <span class="english-label">(Institution Name)</span> &rarr; <span class="txtval" >'.($appointmentData['ng2g']['institution_name'] ?? '').'</span></label> 
+                            </div>
+                             <div class="col-md-3" >   
+                                '.($appointmentData['minority_status'] ?? '').'                     
+                               
+                            </div>
+                        </div>
+                    </div>
+                    ';
+        $html .='  <div class="row mb-2">
+                        <div class="col-md-3">
+                            <label for="udiseNumber" class="form-label marathi-label">UDISE क्रमांक 
+                                <span class="english-label">(UDISE Code)</span> &rarr; <span class="txtval"> '.($appointmentData['vacancyData']['school_udise_code'] ?? '').' 
+                                    </span></label> 
+                        </div>
+                    
+                        <div class="col-md-9">
+                            <label for="schoolName" class="form-label marathi-label">शाळेचे नाव 
+                                <span class="english-label">(School Name)</span> &rarr; <span class="txtval">'.($appointmentData['vacancyData']['school_name'] ?? '').'</span></label> 
+                        </div>                         
+                    </div>';
+
+           $html .='  <div class="row mb-2">
+                        <div class="col-md-3">
+                            <label for="udiseNumber" class="form-label marathi-label">स्थिती 
+                                  &rarr;  <span class="txtval"">  '.($appointmentData['status'] ?? '').'
+                                    </span></label> 
+                        </div>
+                    
+                        <div class="col-md-9">
+                            <label for="schoolName" class="form-label marathi-label">
+                                &rarr; <span class="txtval" ></span></label> 
+                        </div>                  
+                        
+                       
+                    </div>';
 
           if ($appointmentData["shalarth_status"] == '1') { 
                   
