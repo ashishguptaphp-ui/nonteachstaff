@@ -2306,10 +2306,13 @@ function loadonBoardingDetails(caseId, staffObject) {
            const postNames = {
                     'Junior Clerk': 'कनिष्ठ लिपिक',
                     'Lab Assistant': 'प्रयोगशाळा सहाय्यक',
-                    'Librarian(Full Time)': 'ग्रंथपाल (पूर्णवेळ)'
+                    'Librarian Full Time': 'ग्रंथपाल (पूर्णवेळ)'
                 };
 
              empNameDetails = staffObject.post_name ;
+             if(empNameDetails == 'Librarian(Full Time)'){
+                empNameDetails = 'Librarian Full Time';
+             }
              postNameMarathi = (postNames[empNameDetails] || empNameDetails)+ '('+empNameDetails+')';
             $('#empNameDetails').html(empNameDetails);
              $('#empNameDetailsQ').html(postNameMarathi);
