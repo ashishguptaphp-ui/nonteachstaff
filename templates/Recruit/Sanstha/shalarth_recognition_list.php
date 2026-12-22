@@ -2310,7 +2310,7 @@ function loadonBoardingDetails(caseId, staffObject) {
                 };
 
              empNameDetails = staffObject.post_name ;
-             if(empNameDetails == 'Librarian(Full Time)'){
+            if(empNameDetails == 'Librarian (Full Time)'){
                 empNameDetails = 'Librarian Full Time';
              }
              postNameMarathi = (postNames[empNameDetails] || empNameDetails)+ '('+empNameDetails+')';
