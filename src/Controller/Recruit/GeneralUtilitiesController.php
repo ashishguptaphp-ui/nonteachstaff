@@ -944,7 +944,7 @@ public function getStaffOnboardingDetails()
                                  </div>   ';
         }else{
             
-            $institution_additional_file = 'ssssss';
+            $institution_additional_file = '';
         }
          $html .=' <fieldset class="institution-answer-card institution-radio-question">
                                 <label class="form-label  institution-answer-label">
@@ -1054,7 +1054,7 @@ public function getStaffOnboardingDetails()
                         </div>
                         <div class="col-md-3">
                             <label for="dob_date" class="form-label marathi-label ">जन्मतारीख
-                             <span class="txtval">'.$appointmentData['dob_date'].'</span></label>                             
+                             <span class="txtval">'.date('d-m-Y', strtotime($appointmentData['dob_date'])).'</span></label>                             
                         </div>
                        <div class="col-md-3">
                             <label for="matrimonial_status " class="form-label marathi-label ">अविवाहित/विवाहित

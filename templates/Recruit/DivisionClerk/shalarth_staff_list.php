@@ -1153,50 +1153,9 @@
                     <input type="hidden" id="sa_basic_data">
                    
                     <input type="hidden" value="" name="staffId" id="staffId">
-                    <div class="section">
-                        <div class="section-title">👤 <span id="empNameDetails"></span></div>
-                        <input type="hidden" id="appointmentDate" name="appointmentDate" class="form-control">
-                        <div class="row mb-2">
-                            <div class="col-md-3">
-                                <label for="institutionCode" class="form-label marathi-label">संस्था कोड <span class="english-label">(Institution Code)</span> &rarr; <span class="txtval"><?= h($user["username"]) ?></span></label>                            
-                            </div>
-                            <div class="col-md-6">                            
-                                <label for="institutionName" class="form-label marathi-label">संस्थेचे नाव <span class="english-label">(Institution Name)</span> &rarr; <span class="txtval" id="institutionName_onboard"></span></label> 
-                            </div>
-                             <div class="col-md-3" id="minoritySanstha_onboard">                            
-                               
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row mb-2">
-                        <div class="col-md-3">
-                            <label for="udiseNumber" class="form-label marathi-label">UDISE क्रमांक 
-                                <span class="english-label">(UDISE Code)</span> &rarr; <span class="txtval" id="udiseNumber_onboard">  
-                                    </span></label> 
-                        </div>
-                    
-                        <div class="col-md-9">
-                            <label for="schoolName" class="form-label marathi-label">शाळेचे नाव 
-                                <span class="english-label">(School Name)</span> &rarr; <span class="txtval" id="schoolName_onboard"></span></label> 
-                        </div>                  
-                        
-                       
-                    </div>
-                               
-                    <div class="row mb-2">
-                        <div class="col-md-3">
-                            <label for="udiseNumber" class="form-label marathi-label">स्थिती 
-                                  &rarr;  <span class="txtval" id="status_onboard">  
-                                    </span></label> 
-                        </div>
-                    
-                        <div class="col-md-9">
-                            <label for="schoolName" class="form-label marathi-label">शेरा
-                                &rarr; <span class="txtval" id="remarks_onboard"></span></label> 
-                        </div>                  
-                        
-                       
-                    </div>
+                
+                 
+                
                    
                     <div id="htmldiv_onboard"></div>  
                                            
