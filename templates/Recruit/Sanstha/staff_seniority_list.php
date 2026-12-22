@@ -567,6 +567,81 @@
         border-radius: 6px;
     }
 </style>
+<style>
+       .institution-answers-grid {
+        display: grid;
+        grid-template-columns: minmax(220px, 0.8fr) repeat(2, minmax(0, 1.1fr));
+        gap: 14px;
+        align-items: stretch;
+    }
+
+    .institution-answer-card {
+        min-width: 0;
+        margin: 0;
+        padding: 14px;
+        border: 1px solid #dce5ef;
+        border-radius: 10px;
+        background: #f8fafc;
+    }
+
+    .institution-answer-label {
+        display: block;
+        margin-bottom: 12px;
+        line-height: 1.5;
+    }
+
+    .institution-answer-card select {
+        min-height: 44px;
+    }
+
+    .institution-radio-question legend {
+        float: none;
+        width: auto;
+        padding: 0;
+    }
+
+    .institution-answer-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .institution-answer-option {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 8px 14px;
+        border: 1px solid #d4dce6;
+        border-radius: 8px;
+        background: #fff;
+        color: #2c3e50;
+        cursor: pointer;
+        font-weight: 500;
+    }
+
+    .institution-answer-option input[type="radio"] {
+        appearance: auto;
+        width: 17px;
+        height: 17px;
+        flex: 0 0 auto;
+        margin: 0;
+        accent-color: #0b5ed7;
+        cursor: pointer;
+    }
+
+    @media (max-width: 991.98px) {
+        .institution-answers-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .institution-answers-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>
 
     <style>
         .hidden { display: none; }
@@ -714,6 +789,124 @@
                         
                        
                     </div>
+
+                      <div class="pdf-field mb-3">
+                        <div class="institution-answers-grid">
+                            <div class="institution-answer-card">
+                                <label class="form-label marathi-label required-field institution-answer-label" for="vacantReason">
+                                    पद रिक्त होण्याची कारणे
+                                </label>
+                                <select id="vacantReason" data-vacancy-id="" name="vacancy_reason"  class="form-select vacant-reason" required>
+                                    <option value="">-- निवडा --</option>
+                                    <option value="1">सेवानिवृत्ती (Retirement)</option>
+                                    <option value="2">बदली (Transfer)</option>
+                                    <option value="3">सेवासमाप्ती / बडतर्फी</option>
+                                    <option value="4">नवीन पदनिर्मिती</option>
+                                    <option value="5">मृत्यू (Death)</option>
+                                    <option value="6">पदोन्नती (Promotion)</option>
+                                </select>
+                            </div>
+
+                            <fieldset class="institution-answer-card institution-radio-question">
+                                <label class="form-label required-field institution-answer-label">
+                                    आपल्या संस्थेमध्ये कनिष्ठ लिपिक (Junior Clerk) हे पद अतिरिक्त आहे का?
+                                </label>
+                                <div class="institution-answer-options">
+                                    <label class="institution-answer-option" for="juniorClerkAdditionalYes">
+                                        <input type="radio" id="juniorClerkAdditionalYes" name="institution_additional_type" value="1" onchange="hideDiv('institutionReqDiv');updateSaSubmitButton()">
+                                        <span>होय</span>
+                                    </label>
+                                    <label class="institution-answer-option" for="juniorClerkAdditionalNo">
+                                        <input type="radio" id="juniorClerkAdditionalNo" name="institution_additional_type" value="0" onchange="showDiv('institutionReqDiv');updateSaSubmitButton()">
+                                        <span>नाही</span>
+                                    </label>
+
+                                    <div id="institutionReqDiv" class="transfer-section">                        
+                                    <div class="row mb-3">                                                         
+                                        <div class="col-md-12">
+                                            <input type="file" id="institutionAdditionalTypeFile" name="institutionAdditionalTypeFile" class="form-control file-upload-check" accept=".pdf">
+                                        </div>
+                                    </div>                    
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="institution-answer-card institution-radio-question">
+                                <label class="form-label marathi-label required-field institution-answer-label">
+                                    आपल्या संस्थेमध्ये अनुकंपा तत्त्वावर नियुक्ती करण्याची मागणी करण्यात आली आहे का?
+                                </label>
+                                <div class="institution-answer-options">
+                                    <label class="institution-answer-option" for="compassionateAppointmentYes">
+                                        <input type="radio" id="compassionateAppointmentYes" name="compassionate_appointment" value="1" required onchange="hideDiv('compassionateReqDiv');updateSaSubmitButton()">
+                                        <span>होय</span>
+                                    </label>
+                                    <label class="institution-answer-option" for="compassionateAppointmentNo">
+                                        <input type="radio" id="compassionateAppointmentNo" name="compassionate_appointment" value="0" onchange="showDiv('compassionateReqDiv');updateSaSubmitButton()">
+                                        <span>नाही</span>
+                                    </label>
+
+                                    <div id="compassionateReqDiv" class="transfer-section">                        
+                                    <div class="row mb-3">                                                         
+                                        <div class="col-md-12">
+                                            <input type="file" id="compassionateAppointmentFile" name="compassionateAppointmentFile" class="form-control file-upload-check" accept=".pdf">
+                                        </div>
+                                    </div>                    
+                                    </div>
+
+                                </div>
+                            </fieldset>
+                        </div>
+                    </div>
+
+                     <?php if (in_array((string)$minority_sanstha, ['2', '3'], true)): ?>
+                     <div class="pdf-field">
+                        <h3 class="section-title">Minority certficate</h3>
+                      
+                          <div class="row mt-3">
+                            <div class="col-md-2 mt-2">
+                                <label for="minorityCertificateFile" class="form-label marathi-label required-field">
+                                  आदेश
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-3">
+                                <input type="file" id="minorityCertificateFile" name="minorityCertificateFile" class="form-control file-upload-check" accept=".pdf" required>
+                            </div>
+
+                            <div class="col-md-1 mt-1">
+                                <label for="IndividualaadeshDate" class="form-label marathi-label required-field">
+                                  तारीख
+                                </label>                                    
+                            </div>     
+                            <div class="col-md-3">
+                                <input type="date" id="minority_certificate_date" name="minority_certificate_date" class="form-control" required>      
+                            </div>  
+
+                            <div class="col-md-3">
+                                <input type="text" id="minority_certificate_no" name="minority_certificate_no" class="form-control" placeholder="जावक क्रमांक">      
+                            </div> 
+                        </div>
+                    </div> 
+
+
+                    <div class="pdf-field">
+                        <label class="form-label marathi-label required-field institution-answer-label">
+                                    सदर शाळा यापूर्वी बिगर-अल्पसंख्याक संस्थेच्या व्यवस्थापनाखाली होती व आता सदर संस्थेकडून हस्तांतरित झाली आहे काय?
+                        </label>
+
+                         <div class="institution-answer-options">
+                                    <label class="institution-answer-option" for="compassionateAppointmentYes">
+                                        <input type="radio" id="compassionateAppointmentYes" name="compassionate_appointment_requested" value="1" required >
+                                        <span>होय</span>
+                                    </label>
+                                    <label class="institution-answer-option" for="compassionateAppointmentNo">
+                                        <input type="radio" id="compassionateAppointmentNo" name="compassionate_appointment_requested" value="0" >
+                                        <span>नाही</span>
+                                    </label>
+
+                                </div>
+
+                     </div>    
+<?php endif; ?>
                                
                       <div class="row mb-3">
                          <div class="col-md-3">
@@ -3220,4 +3413,19 @@ function loadonBoardingDetails(caseId, staffObject) {
 });
 </script>
 
+<script>
+      function updateSaSubmitButton() {
+        const juniorClerkAnswer = document.querySelector('input[name="institution_additional_type"]:checked');
+        const compassionateAnswer = document.querySelector('input[name="compassionate_appointment"]:checked');
+        const submitButton = document.getElementById('saSubmitBtn_step6');
 
+        submitButton.style.display =
+            (juniorClerkAnswer && juniorClerkAnswer.value === '1') ||
+            (compassionateAnswer && compassionateAnswer.value === '1')
+                ? 'none'
+                : '';
+    }
+
+    updateSaSubmitButton();
+
+</script>

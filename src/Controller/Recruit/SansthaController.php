@@ -164,6 +164,22 @@ class SansthaController extends AppController
         $regionTable = TableRegistry::getTableLocator()->get('Regions');
         $regions = $regionTable->find()->all();
        
+
+        $user = $this->request->getAttribute('identity');
+        $fullName = $this->request->getAttribute('identity')?->get('full_name');
+        $mobileNumber = $this->request->getAttribute('identity')?->get('mobile');
+        $minority_sanstha = $user->Sanstha->minority_sanstha;
+        $sanstha_minority_name = $user->Sanstha->sanstha_minority_name;
+
+          $vacancyReasons = [
+                1 => 'सेवानिवृत्ती (Retirement)',
+                2 => 'बदली (Transfer)',
+                3 => 'सेवासमाप्ती / बडतर्फी',
+                4 => 'नवीन पदनिर्मिती',
+                5 => 'मृत्यू (Death)',
+                6 => 'पदोन्नती (Promotion)',
+            ];
+
         $this->Authorization->skipAuthorization();
         $this->viewBuilder()->setLayout('recruit-sanstha');
 
@@ -241,6 +257,8 @@ class SansthaController extends AppController
         $this->set('postKey', $postKey);
         $this->set('payScales', $payScalesDetails);
         $this->set('matrimonial', $matrimonial);
+        $this->set('minority_sanstha', $minority_sanstha);
+        $this->set('vacancyReasons', $vacancyReasons);
 
     }
     public function sanctionedWorkingStrength()
@@ -3354,7 +3372,7 @@ public function saveStaffOnboarding()
 
                 $appointment = $appointmentsTable->newEntity([
                     'staff_id' => $data['staffId'] ?? null,
-                     'candidate_firstname' => $data['candidate_firstname'] ?? null,
+                    'candidate_firstname' => $data['candidate_firstname'] ?? null,
                     'candidate_lastname' => $data['candidate_lastname'] ?? null,
                     'candidate_middlename' => $data['candidate_middlename'] ?? null,   
                     'candidate_name' => $candidateName,
@@ -3415,6 +3433,14 @@ public function saveStaffOnboarding()
                         ? $data['aadeshDate']
                         : null,
                     'aadesh_no' => $data['aadeshNo'] ?? null,
+                     'compassionate_appointment' => $data['compassionate_appointment'] ?? 0,
+                    'institution_additional_type' => $data['institutionAdditionalType'] ?? 0,
+                    'minority_certificate_date' => $data['minority_certificate_date'] ?? null,
+                    'minority_certificate_no' => $data['minority_certificate_no'] ?? null,
+                    'vacancy_reason' => $data['vacancy_reason'] ?? null,
+                    'compassionate_appt_requested' => $data['compassionate_appointment_requested']
+                        ?? $data['compassionateAppointmentRequested']
+                        ?? 0,
                 ]);
 
                 $schemaColumns = $appointmentsTable->getSchema()->columns();
@@ -3463,7 +3489,10 @@ public function saveStaffOnboarding()
                     'casteCertificate' => 'castecertificate',
                     'casteValidity' => 'castevalidity',
                     'periodFile' => 'periodFile',
-                    'period2324File' => 'period2324File'
+                    'period2324File' => 'period2324File',
+                    'minorityCertificateFile' => 'minority_certificate',
+                    'compassionateAppointmentFile' => 'compassionate_appointment',
+                    'institutionAdditionalTypeFile' => 'institution_additional_type',
 
                 ];
 
@@ -3938,7 +3967,7 @@ public function saveStaffOnboarding()
 
 
         
-          if ($appointmentData["shalarth_status"] == '1') { 
+         
                   
            $html .='<div class="pdf-field mb-3">
                         <div class="institution-answers-grid">
@@ -3963,7 +3992,7 @@ public function saveStaffOnboarding()
                                  </div>   ';
         }else{
             
-            $institution_additional_file = 'ssssss';
+            $institution_additional_file = '';
         }
          $html .=' <fieldset class="institution-answer-card institution-radio-question">
                                 <label class="form-label  institution-answer-label">
@@ -4044,7 +4073,7 @@ public function saveStaffOnboarding()
                         <div class="txtval">'.$compassionate_appt_requested.'</div>
                         </div>';                      
 
-         }  
+           
 
         $html .='<div class="row mb-3">
                          <div class="col-md-3">
