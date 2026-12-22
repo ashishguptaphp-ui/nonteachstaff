@@ -4820,6 +4820,8 @@ public function saveStaffOnboarding()
             
             $this->request->allowMethod(['get', 'ajax']);
 
+            
+
             $staff_id = $this->request->getQuery('staff_id', $staff_id);
             if ($staff_id === null || $staff_id === '' || filter_var($staff_id, FILTER_VALIDATE_INT) === false || (int)$staff_id < 1) {
                 return $this->response

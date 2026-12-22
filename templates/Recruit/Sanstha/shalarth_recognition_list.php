@@ -840,7 +840,7 @@
 
                             <fieldset class="institution-answer-card institution-radio-question">
                                 <label class="form-label required-field institution-answer-label">
-                                    आपल्या संस्थेमध्ये कनिष्ठ लिपिक (Junior Clerk) हे पद अतिरिक्त आहे का?
+                                    आपल्या संस्थेमध्ये <span id="empNameDetailsQ"></span> हे पद अतिरिक्त आहे का?
                                 </label>
                                 <div class="institution-answer-options">
                                     <label class="institution-answer-option" for="juniorClerkAdditionalYes">
@@ -2090,9 +2090,10 @@ function loadonBoardingDetails(caseId, staffObject) {
     $('#udiseNumber_onboard').text(staffObject.udise_code || '');
     $('#schoolName_onboard').text(staffObject.school_name || '');
     $('#appointmentDate').val(staffObject.date_of_joining || '');
-    $('#empNameDetails').html(staffObject.post_name || '');
-     $('#empNameDetails1').html(staffObject.post_name || '');                
-
+     postNameMarathi = (postNames[empNameDetails] || empNameDetails)+ '('+empNameDetails+')';
+    $('#empNameDetails').html(empNameDetails);
+    $('#empNameDetailsQ').html(postNameMarathi);   
+      
     let basicData = {
         institution_code: staffObject.sanstha_code,
         institution_name: staffObject.sanstha_name,
