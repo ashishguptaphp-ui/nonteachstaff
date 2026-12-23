@@ -65,6 +65,7 @@ class DistrictController extends AppController
             'staffOnboardApprove',
             'shalarthStaffList',
             'staffOnboardForward',
+            'staffSeniorityListDemo'
         ]);
 
 
@@ -3066,11 +3067,12 @@ private function generateAdvertisementRejectPdf($appId, $rejectReason): ?string
               
         $postAdvertisementVacanciesTable = $this->fetchTable('PostAdvertisementVacancies');
 
-        $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
+    /*    $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
             ->select(['code'])
             ->where(['district_code' => (int)$this->dcode]);
-Log::info('District Code: ' . $this->dcode);
-//Log::info('District Sanstha Codes: ' . json_encode($districtSansthaCodes->toArray()));
+
+Log::info('District Name: ' . ($districtName ?? 'Unknown') . ' (Code: ' . $this->dcode . ')');
+Log::info('District Sanstha Codes: ' . json_encode($districtSansthaCodes->toArray()));
     $soaSubquery = $this->fetchTable('StaffOnboardingAppointments')
     ->find()
     ->select([
@@ -3095,6 +3097,8 @@ Log::info('District Code: ' . $this->dcode);
                 'post_id' => 'PostAdvertisementVacancies.post_id',
                 'category' => 'PostAdvertisementVacancies.category',
                 'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+                'institution_code' => 'PostAdvertisement.institution_code',
+                'institution_name' => 'PostAdvertisement.institution_name',
                 'status' => 'SOA.status',
                 'soa_id' =>'SOA.id',
                 'is_onboarding_submitted' => 'CASE
@@ -3126,7 +3130,96 @@ Log::info('District Code: ' . $this->dcode);
             ])
             ->all();
 
-     
+        */    
+$StaffOnboardingAppointmentsTable = TableRegistry::getTableLocator()
+    ->get('StaffOnboardingAppointments');
+
+$ng2g = $StaffOnboardingAppointmentsTable->find()
+    ->select([
+        'id'=>'PostAdvertisementVacancies.id',
+        'StaffOnboardingAppointments.staff_id',
+        'StaffOnboardingAppointments.candidate_name',
+        'StaffOnboardingAppointments.shalarth_status',
+        'StaffOnboardingAppointments.status',
+        'StaffOnboardingAppointments.created_at',
+        'StaffOnboardingAppointments.updated_at',
+        'post_name' => 'PostAdvertisementVacancies.post_name',
+        'school_name' => 'PostAdvertisementVacancies.school_name',
+        'udise_code' => 'PostAdvertisementVacancies.school_udise_code',
+        'post_id' => 'PostAdvertisementVacancies.post_id',
+        'category' => 'PostAdvertisementVacancies.category',
+        'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+        'institution_code' => 'Schools.sanstha_code',
+        'institution_name' => 'Sansthas.name',
+        'is_onboarding_submitted' => 'CASE
+        WHEN StaffOnboardingAppointments.id IS NOT NULL THEN 1
+        ELSE 0
+        END',
+        'soa_id' => 'StaffOnboardingAppointments.id',
+        'Clusters.name',
+        'Blocks.name',
+        'district_name' => 'District.name',
+    ])
+    ->join([
+    'PostAdvertisementVacancies' => [
+        'table' => 'post_advertisement_vacancies',
+        'type' => 'LEFT',
+        'conditions' => [
+            'CAST(PostAdvertisementVacancies.id AS VARCHAR) = StaffOnboardingAppointments.staff_id'
+        ]
+    ],
+    'Schools' => [
+        'table' => 'schools',
+        'type' => 'LEFT',
+        'conditions' => [
+             'CAST(PostAdvertisementVacancies.school_udise_code AS BIGINT) = Schools.udise_code'
+        ]
+    ],
+    'Sansthas' => [
+        'table' => 'sansthas',
+        'type' => 'LEFT',
+        'conditions' => [
+             'Schools.sanstha_code = Sansthas.code'
+        ]
+    ],
+    'Clusters' => [
+        'table' => 'clusters',
+        'type' => 'LEFT',
+        'conditions' => [
+            'Clusters.code = Schools.cluster_code'
+        ]
+    ],
+    'Blocks' => [
+        'table' => 'blocks',
+        'type' => 'LEFT',
+        'conditions' => [
+            'Blocks.code = CAST(Clusters.block_code AS INTEGER)'
+        ]
+    ],
+     'District' => [
+        'table' => 'districts',
+        'type' => 'LEFT',
+        'conditions' => [
+            'District.code = CAST(Blocks.district_code AS INTEGER)'
+        ]
+    ]
+])
+->where([
+    'StaffOnboardingAppointments.staff_id IS NOT' => null,
+    'StaffOnboardingAppointments.staff_id !=' => '0',
+    'District.code' => (int)$this->dcode,
+    'StaffOnboardingAppointments.shalarth_status' => '0',
+    'PostAdvertisementVacancies.prefix' => 'S',
+])
+->distinct(['StaffOnboardingAppointments.staff_id'])
+->orderBy([
+    'StaffOnboardingAppointments.staff_id' => 'ASC',
+    'StaffOnboardingAppointments.created_at' => 'DESC',
+    'StaffOnboardingAppointments.id' => 'DESC'
+])
+->all();
+
+
 
         $approvedLogDocuments = [];
         $rejectLogDocuments = [];
@@ -5815,4 +5908,261 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
         }
     }
     
+
+
+     public function staffSeniorityListDemo()
+    {
+      
+        $mnp_npTable = TableRegistry::getTableLocator()->get('MnpNps');
+        $mnp_nps = $mnp_npTable->find()->all();
+        $districtTable = TableRegistry::getTableLocator()->get('Districts');
+        $districts = $districtTable->find()->all();
+        $regionTable = TableRegistry::getTableLocator()->get('Regions');
+        $regions = $regionTable->find()->all();
+     
+        $this->Authorization->skipAuthorization();
+        $this->viewBuilder()->setLayout('recruit-district');
+
+        $schoolsTable = TableRegistry::getTableLocator()->get('Schools');
+
+        $schools = $schoolsTable->find()->where(['sanstha_code' => $this->username])
+            ->all();
+
+        $casteCategoriesTable = TableRegistry::getTableLocator()->get('CasteCategories');
+        $casteCategoriesDetails = $casteCategoriesTable->find()->all();
+
+       
+        $horizontalCategoriesTable = TableRegistry::getTableLocator()->get('HorizontalCategories');
+        $horizontalCategoriesDetails = $horizontalCategoriesTable->find()->all();
+ 
+              
+        $postAdvertisementVacanciesTable = $this->fetchTable('PostAdvertisementVacancies');
+
+        $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
+            ->select(['code'])
+            ->where(['district_code' => (int)$this->dcode]);
+
+Log::info('District Name: ' . ($districtName ?? 'Unknown') . ' (Code: ' . $this->dcode . ')');
+//Log::info('District Sanstha Codes: ' . json_encode($districtSansthaCodes->toArray()));
+    $soaSubquery = $this->fetchTable('StaffOnboardingAppointments')
+    ->find()
+    ->select([
+        'id' => 'StaffOnboardingAppointments.id',
+        'staff_id' => 'StaffOnboardingAppointments.staff_id',
+        'status' => 'StaffOnboardingAppointments.status',
+    ])
+    ->where(['StaffOnboardingAppointments.shalarth_status' => '0'])
+    ->distinct(['StaffOnboardingAppointments.staff_id'])
+    ->order([
+        'StaffOnboardingAppointments.staff_id' => 'ASC',
+        'StaffOnboardingAppointments.id' => 'DESC'
+    ]);
+
+    
+        $ng2g = $postAdvertisementVacanciesTable->find()
+            ->select([
+                'id' => 'PostAdvertisementVacancies.id',
+                'post_name' => 'PostAdvertisementVacancies.post_name',
+                'school_name' => 'PostAdvertisementVacancies.school_name',
+                'udise_code' => 'PostAdvertisementVacancies.school_udise_code',
+                'post_id' => 'PostAdvertisementVacancies.post_id',
+                'category' => 'PostAdvertisementVacancies.category',
+                'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+                'institution_code' => 'PostAdvertisement.institution_code',
+                'institution_name' => 'PostAdvertisement.institution_name',
+                'status' => 'SOA.status',
+                'soa_id' =>'SOA.id',
+                'is_onboarding_submitted' => 'CASE
+                    WHEN SOA.id IS NOT NULL THEN 1
+                    ELSE 0
+                END'
+            ])
+            ->leftJoin(
+                ['SOA' => $soaSubquery],
+                'CAST(SOA.staff_id AS TEXT) = CAST(PostAdvertisementVacancies.id AS TEXT)
+                    AND SOA.id = (
+                        SELECT MAX(SOA_latest.id)
+                        FROM staff_onboarding_appointments AS SOA_latest
+                        WHERE CAST(SOA_latest.staff_id AS TEXT) = CAST(PostAdvertisementVacancies.id AS TEXT)
+                    )'
+            )
+            ->innerJoin(
+                ['PostAdvertisement' => 'post_advertisement'],
+                'PostAdvertisement.id = PostAdvertisementVacancies.post_advertisement_id'
+            )
+            
+            ->where([
+                'PostAdvertisement.status' => 'approved',
+                'SOA.id IS NOT' => null,
+                              
+            ])
+            ->order([
+                'PostAdvertisement.created_at' => 'DESC',
+                'PostAdvertisementVacancies.id' => 'ASC'
+            ])
+            ->all();
+
+            $StaffOnboardingAppointmentsTable = TableRegistry::getTableLocator()
+    ->get('StaffOnboardingAppointments');
+
+$onboardData = $StaffOnboardingAppointmentsTable->find()
+    ->select([
+        'StaffOnboardingAppointments.id',
+        'StaffOnboardingAppointments.staff_id',
+        'StaffOnboardingAppointments.shalarth_status',
+        'StaffOnboardingAppointments.status',
+        'StaffOnboardingAppointments.created_at',
+        'StaffOnboardingAppointments.updated_at',
+        'post_name' => 'PostAdvertisementVacancies.post_name',
+        'school_name' => 'PostAdvertisementVacancies.school_name',
+        'udise_code' => 'PostAdvertisementVacancies.school_udise_code',
+        'post_id' => 'PostAdvertisementVacancies.post_id',
+        'category' => 'PostAdvertisementVacancies.category',
+        'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+        'institution_code' => 'Schools.sanstha_code',
+        'institution_name' => 'Sansthas.name',
+        'is_onboarding_submitted' => 'CASE
+        WHEN StaffOnboardingAppointments.id IS NOT NULL THEN 1
+        ELSE 0
+        END',
+        'soa_id' => 'StaffOnboardingAppointments.id',
+        'Clusters.name',
+        'Blocks.name',
+        'district_name' => 'District.name',
+    ])
+    ->join([
+    'PostAdvertisementVacancies' => [
+        'table' => 'post_advertisement_vacancies',
+        'type' => 'LEFT',
+        'conditions' => [
+            'CAST(PostAdvertisementVacancies.id AS VARCHAR) = StaffOnboardingAppointments.staff_id'
+        ]
+    ],
+    'Schools' => [
+        'table' => 'schools',
+        'type' => 'LEFT',
+        'conditions' => [
+             'CAST(PostAdvertisementVacancies.school_udise_code AS BIGINT) = Schools.udise_code'
+        ]
+    ],
+    'Sansthas' => [
+        'table' => 'sansthas',
+        'type' => 'LEFT',
+        'conditions' => [
+             'Schools.sanstha_code = Sansthas.code'
+        ]
+    ],
+    'Clusters' => [
+        'table' => 'clusters',
+        'type' => 'LEFT',
+        'conditions' => [
+            'Clusters.code = Schools.cluster_code'
+        ]
+    ],
+    'Blocks' => [
+        'table' => 'blocks',
+        'type' => 'LEFT',
+        'conditions' => [
+            'Blocks.code = CAST(Clusters.block_code AS INTEGER)'
+        ]
+    ],
+     'District' => [
+        'table' => 'districts',
+        'type' => 'LEFT',
+        'conditions' => [
+            'District.code = CAST(Blocks.district_code AS INTEGER)'
+        ]
+    ]
+])
+->where([
+    'StaffOnboardingAppointments.staff_id IS NOT' => null,
+    'StaffOnboardingAppointments.staff_id !=' => '0',
+    'District.code' => (int)$this->dcode,
+    'StaffOnboardingAppointments.shalarth_status' => '0',
+    'PostAdvertisementVacancies.prefix' => 'S',
+])
+->distinct(['StaffOnboardingAppointments.staff_id'])
+->orderBy([
+    'StaffOnboardingAppointments.staff_id' => 'ASC',
+    'StaffOnboardingAppointments.created_at' => 'DESC',
+    'StaffOnboardingAppointments.id' => 'DESC'
+])
+->all();
+
+
+    // echo "<pre>"; print_r($onboardData);  exit;
+
+        $approvedLogDocuments = [];
+        $rejectLogDocuments = [];
+        $returnLogDocuments = [];
+         $applicationIds = array_map(static function ($post): int {
+            return (int)$post->soa_id;
+        }, $ng2g->toArray());
+   
+      
+
+         if ($applicationIds !== []) {
+            $logsTable = TableRegistry::getTableLocator()->get('StaffOnboardApplicationLogs');
+            $approvedLogs = $logsTable->find()
+                ->select(['app_id', 'stage_doc', 'created_at'])
+                ->where([
+                    'app_id IN' => $applicationIds,
+                    'app_stage' => 'Approved',
+                    'stage_doc IS NOT' => null,
+                ])
+                ->order(['created_at' => 'DESC'])
+                ->all();
+
+                  
+            foreach ($approvedLogs as $approvedLog) {
+                $approvedLogDocuments[(int)$approvedLog->app_id] ??= $approvedLog->stage_doc;
+            }
+
+            $rejectLogs = $logsTable->find()
+                ->select(['app_id', 'stage_doc', 'created_at'])
+                ->where([
+                    'app_id IN' => $applicationIds,
+                    'app_stage' => 'rejected',
+                    'stage_doc IS NOT' => null,
+                ])
+                ->order(['created_at' => 'DESC'])
+                ->all();
+
+            
+            foreach ($rejectLogs as $rejectLog) {
+                $rejectLogDocuments[(int)$rejectLog->app_id] ??= $rejectLog->stage_doc;
+            }
+
+            $returnLogs = $logsTable->find()
+                ->select(['app_id', 'stage_doc', 'created_at'])
+                ->where([
+                    'app_id IN' => $applicationIds,
+                    'app_stage' => 'returned',
+                    'stage_doc IS NOT' => null,
+                ])
+                ->order(['created_at' => 'DESC'])
+                ->all();
+
+            
+            foreach ($returnLogs as $returnLog) {
+                $returnLogDocuments[(int)$returnLog->app_id] ??= $returnLog->stage_doc;
+            }
+
+        }
+
+
+                    
+        $this->set('ng2g', $onboardData->toArray());
+        $this->set('schools', $schools);
+        $this->set('casteCategories', $casteCategoriesDetails); 
+        $this->set('horizontalCategories', $horizontalCategoriesDetails);  
+        $this->set('mnp_nps', $mnp_nps);
+        $this->set('districts', $districts);
+        $this->set('regions', $regions);
+        $this->set('approvedLogDocuments', $approvedLogDocuments);
+        $this->set('rejectLogDocuments', $rejectLogDocuments);
+        $this->set('returnLogDocuments', $returnLogDocuments);
+
+
+    }
   }

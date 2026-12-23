@@ -2258,6 +2258,13 @@ if ($courtorderDate) {
                     ]) 
                     ->all();
 
+         $binduNamavali = $this->fetchTable('NtrBinduNamavali')->find()
+            ->select(['category', 'sanctioned', 'working', 'vacant'])
+            ->where(['application_id' => $post_advertisement_id])
+            ->order(['id' => 'ASC'])
+            ->all()
+            ->toArray();
+
          $html = '';   
          $i = 1;
          foreach($vancancyData as $dataVal){
@@ -2301,6 +2308,7 @@ if ($courtorderDate) {
                     'data' => [
                         'ng2g' => $ng2g,
                         'vancancyData' => $vancancyData,
+                        'binduNamavali' => $binduNamavali,
                         'approvalLetterUrl' => $approvalLetterUrl,
                         'resolutionfile' => $resolutionfile,
                         'sanchManyataUrls' => $sanchManyataUrls,
@@ -2520,6 +2528,7 @@ if ($courtorderDate) {
         Log::debug('School Level: ' . ($schoolLevel ?? 'invalid'));
         $submissionKey = strtolower(trim((string)($data['submission_key'] ?? '')));
         $postAdvertisementId = trim((string)($data['post_advertisement_id'] ?? ''));
+        $binduNamavaliInput = $data['bindu_namavali'] ?? null;
         $vacancies = $data['vacancies'] ?? null;
         $uploadTokens = $data['upload_tokens'] ?? null;
         $sanctions_date = $data['sanctions_date'] ?? null;
@@ -2554,8 +2563,61 @@ if ($courtorderDate) {
         if (!is_array($vacancies) || !$vacancies) {
             return $this->advertisementJsonResponse(['success' => false, 'message' => 'Please select at least one vacancy'], 400);
         }
+        if (!$isMinoritySanstha && (!is_array($binduNamavaliInput) || !$binduNamavaliInput)) {
+            return $this->advertisementJsonResponse(['success' => false, 'message' => 'Enter the Bindu Namavali before submitting.'], 400);
+        }
         if (!is_array($uploadTokens)) {
             return $this->advertisementJsonResponse(['success' => false, 'message' => 'Upload the required PDFs before submitting.'], 400);
+        }
+
+        $binduNamavaliPayload = [];
+        if (!$isMinoritySanstha) {
+            $categoryIds = [];
+            foreach ($binduNamavaliInput as $row) {
+                if (!is_array($row)) {
+                    return $this->advertisementJsonResponse(['success' => false, 'message' => 'Invalid Bindu Namavali data.'], 400);
+                }
+
+                $categoryId = filter_var($row['category_id'] ?? null, FILTER_VALIDATE_INT);
+                $sanctioned = filter_var($row['sanctioned'] ?? null, FILTER_VALIDATE_INT);
+                $working = filter_var($row['working'] ?? null, FILTER_VALIDATE_INT);
+                $vacant = filter_var($row['vacant'] ?? null, FILTER_VALIDATE_INT);
+                if (
+                    !$categoryId ||
+                    $sanctioned === false || $sanctioned < 0 ||
+                    $working === false || $working < 0 ||
+                    $vacant === false || $vacant < 0 ||
+                    $working > $sanctioned ||
+                    $vacant !== $sanctioned - $working ||
+                    isset($categoryIds[$categoryId])
+                ) {
+                    return $this->advertisementJsonResponse(['success' => false, 'message' => 'Invalid Bindu Namavali counts.'], 400);
+                }
+
+                $categoryIds[$categoryId] = true;
+                $binduNamavaliPayload[] = [
+                    'category_id' => $categoryId,
+                    'sanctioned' => $sanctioned,
+                    'working' => $working,
+                    'vacant' => $vacant,
+                ];
+            }
+
+            $categoryNames = $this->fetchTable('CasteCategories')->find()
+                ->select(['id', 'category_name'])
+                ->where(['id IN' => array_keys($categoryIds)])
+                ->all()
+                ->combine('id', 'category_name')
+                ->toArray();
+            if (count($categoryNames) !== count($categoryIds)) {
+                return $this->advertisementJsonResponse(['success' => false, 'message' => 'Invalid Bindu Namavali category.'], 400);
+            }
+
+            foreach ($binduNamavaliPayload as &$row) {
+                $row['category'] = (string)$categoryNames[$row['category_id']];
+            }
+            unset($row);
+            usort($binduNamavaliPayload, static fn(array $left, array $right): int => $left['category_id'] <=> $right['category_id']);
         }
 
         $categories = ['SC', 'ST', 'OBC', 'VJNT', 'EWS', 'GENERAL','SEBC'];
@@ -2751,6 +2813,7 @@ if ($courtorderDate) {
             'outward_number' => $outward_number,
             'minority_sanstha' => (string)($data['minority_sanstha'] ?? ''),
             'smdetails' => $normalizedChoices,
+            'bindu_namavali' => $binduNamavaliPayload,
             'court_order' => $courtOrder,
             'court_order_petition_number' => $courtOrderPetitionNumber,
             'court_order_date' => $courtOrderDate,
@@ -2797,7 +2860,8 @@ if ($courtorderDate) {
                 $outward_number,
                 $courtOrder,
                 $courtOrderPetitionNumber,
-                $courtOrderDate                
+                $courtOrderDate,
+                $binduNamavaliPayload
             ) {
                 $tokenRows = $uploadTokensTable->find()
                     ->where(['token IN' => $tokenValues])
@@ -2896,6 +2960,33 @@ if ($courtorderDate) {
                             $schoolLevelData,
                             ['id' => $savedRecord->id]
                         );
+                }
+
+                Log::debug('Post Data demo1: ' . print_r($postData, true));
+                if ($binduNamavaliPayload !== []) {
+                      Log::debug('Post Data demo2: ');
+                    $binduNamavaliTable = $this->fetchTable('NtrBinduNamavali');
+                    $now = FrozenTime::now();
+                    foreach ($binduNamavaliPayload as $binduRow) {
+                        $binduEntity = $binduNamavaliTable->newEntity([
+                            'application_id' => $application->id,
+                            'category' => $binduRow['category'],
+                            'sanctioned' => $binduRow['sanctioned'],
+                            'working' => $binduRow['working'],
+                            'vacant' => $binduRow['vacant'],
+                            'created_by' => $userId,
+                            'updated_by' => $userId,
+                            'created' => $now,
+                            'modified' => $now,
+                        ]);
+                          Log::debug('Post Data demo3: ');
+                        if (!$binduNamavaliTable->save($binduEntity)) {
+                            throw new \RuntimeException(
+                                'Unable to save Bindu Namavali: ' . json_encode($binduEntity->getErrors())
+                            );
+                        }
+                          Log::debug('Post Data demo3: ');
+                    }
                 }
 
                Log::debug('Post vacany Data: ' . print_r($vacancyPayload, true));

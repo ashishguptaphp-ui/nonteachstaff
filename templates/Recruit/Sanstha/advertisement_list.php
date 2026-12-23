@@ -1470,6 +1470,9 @@
                 
                      </div>
 
+                    <div class="pdf-field">
+                        <div id="binduNamavaliDivShow"></div>
+                    </div>
 
                      <div class="pdf-field">
                           <div id="periodDivShow"></div>           
@@ -1609,6 +1612,24 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                     if(response.success){
                             ng2g = response.data;
                             document.getElementById("adv_post_list").innerHTML = response.html;
+                            const binduRows = response.data.binduNamavali || [];
+                            const binduNamavaliHtml = binduRows.length
+                                ? `<h6>बिंदू नामावली</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm">
+                                            <thead><tr><th>प्रवर्ग</th><th>मंजूर</th><th>कार्यरत</th><th>रिक्त</th></tr></thead>
+                                            <tbody>${binduRows.map(function(row) {
+                                                return `<tr>
+                                                    <td>${escapeHtml(row.category)}</td>
+                                                    <td>${escapeHtml(row.sanctioned)}</td>
+                                                    <td>${escapeHtml(row.working)}</td>
+                                                    <td>${escapeHtml(row.vacant)}</td>
+                                                </tr>`;
+                                            }).join('')}</tbody>
+                                        </table>
+                                    </div>`
+                                : '<span class="text-muted">बिंदू नामावली उपलब्ध नाही.</span>';
+                            document.getElementById('binduNamavaliDivShow').innerHTML = binduNamavaliHtml;
                             document.getElementById("periodDivShow").innerHTML = response.data.periodDivShow;
                             document.getElementById("cadetailsDivShow").innerHTML = response.data.cadetailsDivShow;
                             document.getElementById("courtOrderDivShow").innerHTML = response.data.courtOrderDiv;
@@ -1873,6 +1894,25 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                     }
 
                     calculateTotal();
+                    let invalidBinduNamavali = false;
+                    $('#categoryTable tbody tr').each(function () {
+                        const sanctioned = Number($(this).find('.sanctioned').val());
+                        const working = Number($(this).find('.working').val());
+                        if (
+                            !Number.isSafeInteger(sanctioned) ||
+                            !Number.isSafeInteger(working) ||
+                            sanctioned < 0 ||
+                            working < 0 ||
+                            working > sanctioned
+                        ) {
+                            invalidBinduNamavali = true;
+                        }
+                    });
+                    if (!isMinoritySanstha && invalidBinduNamavali) {
+                        alert('बिंदू नामावलीसाठी मंजूर व कार्यरत पदांची वैध संख्या नोंदवा.');
+                        return;
+                    }
+
                     const availableCategories = getAvailableVacancyCategories();
                     if (!isMinoritySanstha && availableCategories.length === 0) {
                         alert('कृपया किमान एका प्रवर्गासाठी रिक्त पदसंख्या नोंदवा (Please enter a vacancy count for at least one category)');
@@ -2257,6 +2297,24 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                 const courtOrder = $('input[name="courtOrder"]:checked').val() || '0';
                 const schoolDetails = {};
                 const descriptors = [];
+                const binduNamavali = [];
+
+                if (!isMinoritySanstha) {
+                    $('#categoryTable tbody tr').each(function() {
+                        const sanctionedInput = $(this).find('.sanctioned');
+                        const workingInput = $(this).find('.working');
+                        const vacantInput = $(this).find('.vacant');
+                        const categoryMatch = String(sanctionedInput.attr('name') || '').match(/^sanctioned\[(\d+)\]$/);
+                        if (categoryMatch) {
+                            binduNamavali.push({
+                                category_id: Number(categoryMatch[1]),
+                                sanctioned: Number(sanctionedInput.val()),
+                                working: Number(workingInput.val()),
+                                vacant: Number(vacantInput.val())
+                            });
+                        }
+                    });
+                }
 
                 if (!isMinoritySanstha && (!sanctionsDate || !outwardNumber)) {
                     alert('Enter the sanctions date and outward number.');
@@ -2457,6 +2515,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
 
                 const payload = {
                     post_advertisement_id: $('#sa_basic_data').val(),
+                    bindu_namavali: binduNamavali,
                     school_level: schoolLevel,
                     vacancies: selectedData.map(function(item) {
                         return {
