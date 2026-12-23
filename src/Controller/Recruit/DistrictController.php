@@ -17,7 +17,7 @@ use Laminas\Diactoros\UploadedFile;
 use App\Service\EsdlStorageService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
-
+use Cake\Log\Log;
 
 //App\Controller\stdClass
 
@@ -3069,7 +3069,8 @@ private function generateAdvertisementRejectPdf($appId, $rejectReason): ?string
         $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
             ->select(['code'])
             ->where(['district_code' => (int)$this->dcode]);
-
+Log::info('District Code: ' . $this->dcode);
+//Log::info('District Sanstha Codes: ' . json_encode($districtSansthaCodes->toArray()));
     $soaSubquery = $this->fetchTable('StaffOnboardingAppointments')
     ->find()
     ->select([
@@ -3077,13 +3078,14 @@ private function generateAdvertisementRejectPdf($appId, $rejectReason): ?string
         'staff_id' => 'StaffOnboardingAppointments.staff_id',
         'status' => 'StaffOnboardingAppointments.status',
     ])
-    ->where(['StaffOnboardingAppointments.shalarth_status' => 0])
+    ->where(['StaffOnboardingAppointments.shalarth_status' => '0'])
     ->distinct(['StaffOnboardingAppointments.staff_id'])
     ->order([
         'StaffOnboardingAppointments.staff_id' => 'ASC',
         'StaffOnboardingAppointments.id' => 'DESC'
     ]);
 
+    
         $ng2g = $postAdvertisementVacanciesTable->find()
             ->select([
                 'id' => 'PostAdvertisementVacancies.id',

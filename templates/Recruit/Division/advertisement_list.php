@@ -771,6 +771,7 @@
             <thead class="table-light">
             <tr>
                 <th>अनु. क्र.</th>
+                <th>संस्थेने/code </th> 
                 <th>अर्ज दिनांक</th> 
                  <th>निवडलेली पदे</th> 
                 <th>अर्जाची स्थिती</th>
@@ -807,8 +808,13 @@
                 <tr>
                     <td> <?= h($idx) ?>.</td>
                     <td>
+                        <?= h($request->institution_name) ?>
+                        	<br><?= h($request->institution_code) ?>
+                    </td>   
+                    <td>
                         <?= h($request->created_at->format('d/m/Y')) ?>
                     </td>
+                    
                     <td>
                         <?= h($request->vacancy_count) ?>
                     </td>                                    

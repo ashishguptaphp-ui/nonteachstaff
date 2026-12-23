@@ -1202,6 +1202,7 @@ class DivisionController extends AppController
             )
             ->where([
                 'PostAdvertisement.status' => 'approved',
+                'PostAdvertisement.higher_secondary' => 1,
                  'SOA.id IS NOT' => null,
                  'PostAdvertisement.institution_code IN' => $districtSansthaCodes  
             ])

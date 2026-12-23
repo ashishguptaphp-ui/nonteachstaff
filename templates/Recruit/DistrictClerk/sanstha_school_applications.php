@@ -28,6 +28,7 @@
                         <th>पद</th>
                         <th>स्थिती</th>
                         <th>अर्ज दिनांक</th>
+                        <th>जाहिरात क्रमांक / स्थिती</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -44,7 +45,7 @@
                             $currentUdiseCode = null;
                     ?>
                         <tr class="table-primary">
-                            <th colspan="7">
+                            <th colspan="8">
                                 संस्था: <?= h($application->sanstha_name) ?>
                                 (<?= h($sansthaCode) ?>)
                             </th>
@@ -56,7 +57,7 @@
                             $currentUdiseCode = $udiseCode;
                     ?>
                         <tr class="table-secondary">
-                            <th colspan="7">
+                            <th colspan="8">
                                 शाळा: <?= h($application->school_name) ?>
                                 (UDISE: <?= h($udiseCode) ?>)
                             </th>
@@ -78,6 +79,11 @@
                             <td><?= h($application->post_name ?: '-') ?></td>
                             <td><?= h($application->status ?: '-') ?></td>
                             <td><?= h($createdAtText ?: '-') ?></td>
+                            <td>
+                                <?= h($application->post_advertisement_id ?: '-') ?>
+                                /
+                                <?= h($application->post_advertisement_status ?: '-') ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

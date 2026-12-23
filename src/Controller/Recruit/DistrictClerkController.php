@@ -1343,6 +1343,60 @@ class DistrictClerkController extends AppController
         $this->set('applicationLogs', $applicationLogs);
     }
 
+
+     public function sansthaSchoolApplicationsAll()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->viewBuilder()->setLayout('recruit-district-clerk');
+        $this->viewBuilder()->setTemplate('sanstha_school_applications');
+
+        $appointmentsTable = $this->fetchTable('StaffOnboardingAppointments');
+        $appointmentColumns = $appointmentsTable->getSchema()->columns();
+        $select = [];
+        foreach ($appointmentColumns as $column) {
+            $select[$column] = 'StaffOnboardingAppointments.' . $column;
+        }
+        $select += [
+            'sanstha_code' => 'Sansthas.code',
+            'sanstha_name' => 'Sansthas.name',
+            'school_name' => 'PostAdvertisementVacancies.school_name',
+            'udise_code' => 'PostAdvertisementVacancies.school_udise_code',
+            'post_name' => 'PostAdvertisementVacancies.post_name',
+            'post_advertisement_id' => 'PostAdvertisement.id',
+            'post_advertisement_status' => 'PostAdvertisement.status',
+        ];
+
+        $applications = $appointmentsTable->find()
+            ->select($select)
+            ->leftJoin(
+                ['PostAdvertisementVacancies' => 'post_advertisement_vacancies'],
+                'CAST(StaffOnboardingAppointments.staff_id AS TEXT) = CAST(PostAdvertisementVacancies.id AS TEXT)'
+            )
+            ->leftJoin(
+                ['PostAdvertisement' => 'post_advertisement'],
+                'PostAdvertisement.id = PostAdvertisementVacancies.post_advertisement_id'
+            )
+            ->leftJoin(
+                ['Sansthas' => 'sansthas'],
+                'PostAdvertisement.institution_code = Sansthas.code'
+            )
+            ->order(['StaffOnboardingAppointments.id' => 'DESC'])
+            ->all();
+
+        $this->set([
+            'applications' => $applications,
+            'appointmentColumns' => array_merge($appointmentColumns, [
+                'sanstha_code',
+                'sanstha_name',
+                'school_name',
+                'udise_code',
+                'post_name',
+                'post_advertisement_id',
+                'post_advertisement_status',
+            ]),
+        ]);
+    }
+
     public function sansthaSchoolApplications()
     {
         $this->Authorization->skipAuthorization();
@@ -1362,6 +1416,8 @@ class DistrictClerkController extends AppController
                 'school_name' => 'PostAdvertisementVacancies.school_name',
                 'udise_code' => 'PostAdvertisementVacancies.school_udise_code',
                 'post_name' => 'PostAdvertisementVacancies.post_name',
+                'post_advertisement_id' => 'PostAdvertisement.id',
+                'post_advertisement_status' => 'PostAdvertisement.status',
             ])
             ->innerJoin(
                 ['PostAdvertisementVacancies' => 'post_advertisement_vacancies'],
@@ -1439,7 +1495,8 @@ class DistrictClerkController extends AppController
         $sansthasTable = $this->fetchTable('Sansthas');
         $sansthas = $sansthasTable->find()
            // ->where(['Sansthas.district_code' => (int)$this->dcode])
-            ->where(['Sansthas.district_code IS' => null])
+            ->where(['Sansthas.code' => '272301SC264'])
+            //->where(['Sansthas.district_code IS' => null])
             ->order(['Sansthas.name' => 'ASC'])
             ->all();
 
