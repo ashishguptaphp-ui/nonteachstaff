@@ -65,7 +65,7 @@ function isActiveMenu($controller, $action, $currentController, $currentAction, 
             <a class="nav-link <?= isActiveMenu('division', 'advertisementList', $currentController, $currentAction, $currentPrefix) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "division", "action" => "advertisementList"]); ?>"><i class="fas fa-chart-line me-1"></i> जाहिरात मान्यता</a>
           </li>
 
-         <?php if ($hasActiveHeaderFile): ?>
+         
           <li class="nav-item">
           <a class="nav-link <?= isActiveMenu(
               'division',
@@ -75,19 +75,37 @@ function isActiveMenu($controller, $action, $currentController, $currentAction, 
               $currentPrefix
             ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "division", "action" => "staffSeniorityList"]); ?>"><i class="fas fa-users me-1"></i> वैयक्तिक मान्यता</a>
           </li>
-         <?php endif; ?>
+     
 
                  
-      <li class="nav-item">
-            <a class="nav-link <?= isActiveMenu(
-                  'Division',
-                  'shalarthStaffList',
-                  $currentController,
-                  $currentAction,
-                  $currentPrefix
-              ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "division", "action" => "shalarthStaffList"]); ?>"><i class="fas fa-users me-1"></i> 📊 शालार्थ मान्यता</a>
-          </li>
+  
         
+
+           <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" id="pendingApprovalsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-hourglass-half me-1"></i>  शालार्थ मान्यता
+            </a>
+            <ul class="dropdown-menu" aria-labelledby="pendingApprovalsDropdown">
+                <li>
+                    <a class="dropdown-item" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "division", "action" => "shalarthStaffList"]); ?>">
+                        <i class="fas fa-user me-2"></i>  प्रलंबित माध्यमिक अर्ज
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>             
+                <li>
+                    <a class="dropdown-item" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "division", "action" => "secondaryStaffList"]); ?>">
+                        <i class="fas fa-graduation-cap me-2"></i> सद्यस्थितीतील माध्यमिक अर्ज
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>             
+                <li>
+                    <a class="dropdown-item" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "division", "action" => "shalarthHigherStaffList"]); ?>">
+                        <i class="fas fa-graduation-cap me-2"></i> प्रलंबित उच्च माध्यमिक अर्ज
+                    </a>
+                </li>
+            </ul>
+        </li>
+
         <!--
         <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle" href="#" id="pendingApprovalsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">

@@ -747,7 +747,7 @@
                 <th style="width: 20%;">School/Udise Code</th>
                 <th style="width: 20%;">Sansthas/Code</th>
                 <th>Candidate name</th>
-                <th>District code</th>
+                <th>District name</th>
                 <th>Status</th>
                 <th>Action</th>
             </tr>

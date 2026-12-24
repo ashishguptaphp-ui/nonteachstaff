@@ -738,8 +738,9 @@
                 <th style="width: 15%;">Post</th> 
                  <!--<th>Staff Name</th>  --> 
                  <th style="width: 20%;">School/Udise Code</th>
-            <th style="width: 20%;">Sansthas/Code</th>
-                <th>District code</th>
+                <th style="width: 20%;">Sansthas/Code</th>
+                <th>Candidate name</th>
+                <th>District name</th>
                 <th>Status</th>
                 <th>Action</th>
             </tr>
@@ -796,10 +797,9 @@
                         	<br>
                         	 <?= h($post->institution_code) ?>
                     </td>
+                    	<td><?= h($post->candidate_name) ?></td>
                     <td>
-                      
-                        <?= h(substr($post->institution_code,0,4)) ?>
-                    </td>
+                    <?= h($post->district_name) ?></td>
                     	<td> <?= h($post->status) ?>
                     </td>
 
@@ -930,33 +930,7 @@
                                  
                    <div id="htmldiv_onboard"></div> 
 
-                    <div class="card">
-                        <label class="checkbox-label">
-                        <label class="checkbox-label">
-                            या प्रकरणासंदर्भात कोणताही न्यायालयीन आदेश निर्गमित झाला आहे का?  &rarr;
-                            </label>
-                            <div id="orderCourtRoster_onboard">
-                                       
-                                    </div>
-                        
-                        </label>
-                        
-                        <div id="orderCourtRosterDiv_onbord" class="">                        
-                            <div class="row mb-3">     
-                                <div class="col-md-3">                            
-                                        <input type="text" placeholder="याचिका क्रमांक" class="form-control" id="courtOrderPetitionNumber_onboard" name="courtOrderPetitionNumber" readonly>
-                               </div>  
-                                <div class="col-md-3">                                    
-                                        <input type="date" placeholder="दिनांक" class="form-control" id="courtOrderDate_onboard" name="courtOrderDate" readonly>
-                                </div>                
-                                <div class="col-md-6">
-                                    <div id="courtOrder_onboard_file">
-                                        <a>View Document</a>
-                                    </div>
-                                </div>
-                            </div>                    
-                        </div>
-                    </div>
+                    
 
                 </form>
             </div>  

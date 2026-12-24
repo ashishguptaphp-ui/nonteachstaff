@@ -1036,16 +1036,16 @@ class DistrictClerkController extends AppController
                 'PostAdvertisement.is_primary' => 0,
                 'PostAdvertisement.secondary' => 1,
                 'PostAdvertisement.higher_secondary' => 0,
-                //'PostAdvertisement.institution_code' => '271411SC060',
+                'PostAdvertisement.institution_code' => '273110SC015',
             ])
             ->order(['PostAdvertisement.created_at' => 'DESC'])
             ->all();
 
         $this->set('advertisements', $advertisements);
         $this->set('educationLevelOptions', [
-            'is_primary' => 'प्राथमिक',
-            'secondary' => 'माध्यमिक',
-            'higher_secondary' => 'उच्च माध्यमिक',
+            'is_primary' => 'primary',
+            'secondary' => 'secondary',
+            'higher_secondary' => 'higher secondary',
         ]);
     }
 
@@ -1148,13 +1148,13 @@ class DistrictClerkController extends AppController
                 'PostAdvertisement.is_primary' => 0,
                 'PostAdvertisement.secondary' => 1,
                 'PostAdvertisement.higher_secondary' => 0,
-                'PostAdvertisement.institution_code' => '271411SC060',
+                'PostAdvertisement.institution_code' => '273110SC015',
             ])
             ->contain(['PostAdvertisementVacancies'])
             ->first();
 
         if ($advertisement === null) {
-            $this->Flash->error('जाहिरात उपलब्ध नाही किंवा ती हटवता येत नाही.');
+            $this->Flash->error('Ad not available or cannot be removed.');
             return $this->redirect(['action' => 'unqualifiedAdvertisements']);
         }
 
@@ -1179,7 +1179,7 @@ class DistrictClerkController extends AppController
         $connection->begin();
 
         try {
-          /*
+         /*
             $this->fetchTable('PostAdvertisementAuditLogs')->deleteAll([
                 'post_advertisement_id' => $advertisementId,
             ]);
@@ -1193,10 +1193,10 @@ class DistrictClerkController extends AppController
             if (!$advertisementsTable->delete($advertisement)) {
                 throw new \RuntimeException('Could not delete post advertisement.');
             }
-         */
-
+         
+*/
             $connection->commit();
-            $this->Flash->success('जाहिरात आणि संबंधित डेटा यशस्वीरित्या हटवला.');
+            $this->Flash->success('delete succuess fuly.');
         } catch (\Throwable $exception) {
             $connection->rollback();
             Log::error(sprintf(

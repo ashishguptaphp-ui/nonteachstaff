@@ -714,9 +714,10 @@
                  <!--<th>Aid Type</th> -->
                 <th>Post</th> 
                  <!--<th>Staff Name</th>  --> 
-                  <th style="width: 20%;">School/Udise Code</th>
-            <th style="width: 20%;">Sansthas/Code</th>
-                <th>District code</th>
+                <th style="width: 20%;">School/Udise Code</th>
+                <th style="width: 20%;">Sansthas/Code</th>
+                <th>Candidate name</th>
+                <th>District name</th>
                 <th>Status</th>
                 <th>Action</th>
             </tr>
@@ -757,10 +758,9 @@
                         	<br>
                         	 <?= h($post->institution_code) ?>
                     </td>
+                    	<td><?= h($post->candidate_name) ?></td>
                     <td>
-                      
-                        <?= h(substr($post->institution_code,0,4)) ?>
-                    </td>
+                    <?= h($post->district_name) ?></td>
                     	<td> <?= h($post->status) ?>
                     </td>
 
