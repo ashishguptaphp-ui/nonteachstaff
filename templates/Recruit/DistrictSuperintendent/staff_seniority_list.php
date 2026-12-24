@@ -716,8 +716,11 @@
                  <!--<th>Aid Type</th> -->
                 <th>Post</th> 
                  <!--<th>Staff Name</th>  --> 
-                <th>School</th>
-                  <!--<th>Date of Joining</th>-->
+   <th style="width: 15%;">School/Udise Code</th>
+                <th style="width: 15%;">Sansthas/Code</th>
+                <th>Candidate name</th>
+                <th>District code</th>
+                <th>Status</th>
                 <th>Action</th>
             </tr>
             </thead>
@@ -745,9 +748,22 @@
                         <?= h($post->post_name) ?>
                     </td>
                                      
-                    <td>
+                   <td>
                       
                         <?= h($post->school_name) ?>
+                    	<br>                      
+                        <?= h($post->udise_code) ?>
+                    </td>
+                     <td>
+                      
+                        <?= h($post->institution_name) ?>
+                        	<br>
+                        	 <?= h($post->institution_code) ?>
+                    </td>
+                    	<td><?= h($post->candidate_name) ?></td>
+                    <td>
+                    <?= h($post->district_name) ?></td>
+                    	<td> <?= h($post->status) ?>
                     </td>
 
                     <td id="actionBtns_<?= h($post->id) ?>">

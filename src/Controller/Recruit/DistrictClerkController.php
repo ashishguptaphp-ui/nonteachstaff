@@ -1876,7 +1876,7 @@ class DistrictClerkController extends AppController
               
         $postAdvertisementVacanciesTable = $this->fetchTable('PostAdvertisementVacancies');
 
-        $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
+       /* $districtSansthaCodes = $this->fetchTable('Sansthas')->find()
             ->select(['code'])
             ->where(['district_code' => (int)$this->dcode]);
 
@@ -1928,7 +1928,95 @@ class DistrictClerkController extends AppController
                 'PostAdvertisement.created_at' => 'DESC',
                 'PostAdvertisementVacancies.id' => 'ASC'
             ])
-            ->all();
+            ->all();*/
+
+$StaffOnboardingAppointmentsTable = TableRegistry::getTableLocator()
+    ->get('StaffOnboardingAppointments');
+
+$ng2g = $StaffOnboardingAppointmentsTable->find()
+    ->select([
+        'id'=>'PostAdvertisementVacancies.id',
+        'StaffOnboardingAppointments.staff_id',
+        'StaffOnboardingAppointments.candidate_name',
+        'StaffOnboardingAppointments.shalarth_status',
+        'StaffOnboardingAppointments.status',
+        'StaffOnboardingAppointments.created_at',
+        'StaffOnboardingAppointments.updated_at',
+        'post_name' => 'PostAdvertisementVacancies.post_name',
+        'school_name' => 'PostAdvertisementVacancies.school_name',
+        'udise_code' => 'PostAdvertisementVacancies.school_udise_code',
+        'post_id' => 'PostAdvertisementVacancies.post_id',
+        'category' => 'PostAdvertisementVacancies.category',
+        'post_advertisement_id' => 'PostAdvertisementVacancies.post_advertisement_id',
+        'institution_code' => 'Schools.sanstha_code',
+        'institution_name' => 'Sansthas.name',
+        'is_onboarding_submitted' => 'CASE
+        WHEN StaffOnboardingAppointments.id IS NOT NULL THEN 1
+        ELSE 0
+        END',
+        'soa_id' => 'StaffOnboardingAppointments.id',
+        'Clusters.name',
+        'Blocks.name',
+        'district_name' => 'District.name',
+    ])
+    ->join([
+    'PostAdvertisementVacancies' => [
+        'table' => 'post_advertisement_vacancies',
+        'type' => 'LEFT',
+        'conditions' => [
+            'CAST(PostAdvertisementVacancies.id AS VARCHAR) = StaffOnboardingAppointments.staff_id'
+        ]
+    ],
+    'Schools' => [
+        'table' => 'schools',
+        'type' => 'LEFT',
+        'conditions' => [
+             'CAST(PostAdvertisementVacancies.school_udise_code AS BIGINT) = Schools.udise_code'
+        ]
+    ],
+    'Sansthas' => [
+        'table' => 'sansthas',
+        'type' => 'LEFT',
+        'conditions' => [
+             'Schools.sanstha_code = Sansthas.code'
+        ]
+    ],
+    'Clusters' => [
+        'table' => 'clusters',
+        'type' => 'LEFT',
+        'conditions' => [
+            'Clusters.code = Schools.cluster_code'
+        ]
+    ],
+    'Blocks' => [
+        'table' => 'blocks',
+        'type' => 'LEFT',
+        'conditions' => [
+            'Blocks.code = CAST(Clusters.block_code AS INTEGER)'
+        ]
+    ],
+     'District' => [
+        'table' => 'districts',
+        'type' => 'LEFT',
+        'conditions' => [
+            'District.code = CAST(Blocks.district_code AS INTEGER)'
+        ]
+    ]
+])
+->where([
+    'StaffOnboardingAppointments.staff_id IS NOT' => null,
+    'StaffOnboardingAppointments.staff_id !=' => '0',
+    'District.code' => (int)$this->dcode,
+    'StaffOnboardingAppointments.shalarth_status' => '0',
+    'PostAdvertisementVacancies.prefix' => 'S',
+])
+->distinct(['StaffOnboardingAppointments.staff_id'])
+->orderBy([
+    'StaffOnboardingAppointments.staff_id' => 'ASC',
+    'StaffOnboardingAppointments.created_at' => 'DESC',
+    'StaffOnboardingAppointments.id' => 'DESC'
+])
+->all();
 
 
 

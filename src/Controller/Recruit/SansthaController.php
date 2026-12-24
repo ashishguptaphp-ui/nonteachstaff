@@ -3039,6 +3039,8 @@ if ($courtorderDate) {
                     throw new \RuntimeException('Unable to save the advertisement audit entry.');
                 }
 
+ Log::debug('data sms Log');
+
                 $dataSMSLog = [
                         'sms_template_id' => 1,
                         'text' => 'Your application has been approved.',
@@ -3054,9 +3056,11 @@ if ($courtorderDate) {
 
                 $smsService = new SmsNotificationService();
                 $result = $smsService->logSms($dataSMSLog);
+                 Log::debug('data sms Log entry');
+                 
                 $this->sendSmsNotificationSave($application->id,$result['id'],'advertisement');
                 
-
+ Log::debug('data sms Log success');
                 if ($result['success']) {
                         $smsLogId = $result['id'];
                     } else {
@@ -5282,7 +5286,7 @@ if (!$dataArr) {
         // Get region ID from district code
         $district = $DistrictsTable->find()
             ->select(['region_id'])
-            ->where(['code' => $sanstha_code])
+            ->where(['code' => $districtCode])
             ->first();
 
         $regionId = $district?->region_id;
@@ -5484,8 +5488,10 @@ public function sendSmsNotificationSave(
     /*
      * SECONDARY
      */
+      Log::debug('data test1');
+      
     if ($medium === 'Secondary') {        
-
+Log::debug('data S1');
         $userList = $UserTable->find()
             ->select([
                 'id',
@@ -5516,6 +5522,8 @@ public function sendSmsNotificationSave(
                 $type = 3;
             }
 
+Log::debug('data S');
+
             $this->saveSmsRecipient(
                 $SmsNotificationRecipients,
                 $user,
@@ -5532,6 +5540,7 @@ public function sendSmsNotificationSave(
      */
     } elseif ($medium === 'Higher_Secondary') {
 
+Log::debug('data HS1');
         $DistrictsTable = TableRegistry::getTableLocator()
             ->get('Districts');
 
@@ -5541,7 +5550,7 @@ public function sendSmsNotificationSave(
         // Get region ID from district code
         $district = $DistrictsTable->find()
             ->select(['region_id'])
-            ->where(['code' => $sanstha_code])
+            ->where(['code' => $districtCode])
             ->first();
 
         $regionId = $district?->region_id;
@@ -5603,6 +5612,8 @@ public function sendSmsNotificationSave(
                 continue;
             }
 
+Log::debug('data HS');
+
             $this->saveSmsRecipient(
                 $SmsNotificationRecipients,
                 $user,
@@ -5620,7 +5631,7 @@ public function sendSmsNotificationSave(
             'debug'
         );
     }
-
+  Log::debug('data test2');
     /*
  * SEND SMS TO RECIPIENTS
  */
@@ -5700,6 +5711,8 @@ private function saveSmsRecipient(
         return true;
     }
 
+ Log::debug('data sms recipiient success');
+ 
     $smsRecipient = $SmsNotificationRecipients->newEntity([
         'mobile_number' => $user->mobile,
         'email' => $user->email,
@@ -6900,5 +6913,26 @@ public function saveShalarthStaffOnboarding()
     }
 
 
+
+
+    
+public function checkInstitutionCodeType()
+{
+    echo "hello";
+    $connection = \Cake\Datasource\ConnectionManager::get('default');
+
+    $result = $connection->execute("
+        SELECT
+            column_name,
+            data_type,
+            character_maximum_length
+        FROM information_schema.columns
+        WHERE table_name = 'sms_notification_recipients'
+        AND column_name = 'sanstha_code'
+    ")->fetch('assoc');
+
+    print_r($result);
+    die;
+}
 
   }
