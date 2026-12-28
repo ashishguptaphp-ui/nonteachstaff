@@ -1140,6 +1140,9 @@
 
                     </div>
 
+
+                    <div class="pdf-field">
+                    <h3 class="section-title">आरक्षण प्रवर्ग. </h3>
                     
                     <div class="row mb-3" id="casteCategoryBox">
 
@@ -1219,23 +1222,8 @@
                     
 
 
-
-                    <div class="pdf-field">
-                        <h3 class="section-title">शैक्षणिक व व्यावसायिक अर्हता. <small style="font-size:10px;">संबंधित शिक्षकाची शैक्षणिक व व्यावसायिक अर्हता प्रमाणपत्रे • शासन निर्णय दिनांक 25.02.2019 नुसार.</small></h3>
+                
                         <div class="row">
-                            <div class="col-md-3 ">
-                                <label for="sscFile" class="form-label marathi-label required-field">
-                                     माध्यमिक <span class="english-label">(SSC)</span>
-                                </label>
-                                <input type="file" id="sscFile" name="sscFile" class="form-control file-upload-check" accept=".pdf" required>      
-                            </div>    
-                            <div class="col-md-3">
-                                <label for="hscFile" class="form-label marathi-label required-field">
-                                    उच्च माध्यमिक <span class="english-label">(HSC)</span>
-                                </label>
-                                <input type="file" id="hscFile" name="hscFile" class="form-control file-upload-check" accept=".pdf" required>      
-                            </div>    
-
                             <div class="col-md-3" id="casteCertificateDiv">
                                 <label for="casteCertificate" class="form-label marathi-label required-field">
                                     जात प्रमाणपत्र अपलोड करा
@@ -1250,7 +1238,50 @@
                                 </label>
                                 <input type="file" id="casteValidity" name="casteValidity"
                                     class="form-control file-upload-check" accept=".pdf" required>
-                            </div>   
+                            </div>  
+
+                        </div>
+                    </div>        
+
+                    <div  class="pdf-field">
+                        <h3 class="section-title">नियुक्ती आदेशाची तारीख.</h3>
+                     <div class="row mt-3">
+                            <div class="col-md-2 mt-2">
+                                <label for="appointmentOrderDate" class="form-label marathi-label required-field">
+                                  नियुक्तीची तारीख
+                                </label>
+                            </div>
+                            <div class="col-md-3">
+                               <input type="date" id="appointmentOrderDate" name="appointmentOrderDate" class="form-control" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pdf-field">
+                        <h3 class="section-title">शैक्षणिक व व्यावसायिक अर्हता. <small style="font-size:10px;">संबंधित शिक्षकाची शैक्षणिक व व्यावसायिक अर्हता प्रमाणपत्रे • शासन निर्णय दिनांक 25.02.2019 नुसार.</small></h3>
+                        <div class="row">
+                           <div class="col-md-12">
+                             <p>
+                                शासन निर्णय दिनांक ०४/०४/२०२५ व अधिसूचना दिनांक १६/०७/२०२६ मधील तरतुदींनुसार, दिनांक ०४/०४/२०२५ ते १६/०७/२०२६ या कालावधीत नियुक्ती झालेल्या कर्मचाऱ्यांच्या बाबतीत शैक्षणिक अर्हतेसंदर्भात शिथिलता अनुज्ञेय राहील. तथापि, सदर शिथिलतेअंतर्गत किमान शैक्षणिक अर्हता माध्यमिक शालान्त प्रमाणपत्र (इयत्ता १० वी उत्तीर्ण – SSC) असणे आवश्यक राहील.
+                             </p>
+                            <p>
+                                उक्त कालावधीव्यतिरिक्त इतर कालावधीत नियुक्ती झालेल्या कर्मचाऱ्यांच्या बाबतीत विहित करण्यात आलेली नियमित शैक्षणिक अर्हतेची निकष लागू राहतील.
+                            </p>
+                            </div>
+                            <div class="col-md-3 ">
+                                <label for="sscFile" class="form-label marathi-label required-field">
+                                     माध्यमिक <span class="english-label">(SSC)</span>
+                                </label>
+                                <input type="file" id="sscFile" name="sscFile" class="form-control file-upload-check" accept=".pdf" required>      
+                            </div>    
+                            <div class="col-md-3">
+                                <label for="hscFile" class="form-label marathi-label required-field">
+                                    उच्च माध्यमिक <span class="english-label">(HSC)</span>
+                                </label>
+                                <input type="file" id="hscFile" name="hscFile" class="form-control file-upload-check" accept=".pdf" required>      
+                            </div>    
+
+                            
 
                             <div class="col-md-3">
                                 <label for="graduateFile" class="form-label marathi-label">
@@ -1417,16 +1448,7 @@
                             </div> 
                         </div>
 
-                        <div class="row mt-3">
-                            <div class="col-md-2 mt-2">
-                                <label for="appointmentOrderDate" class="form-label marathi-label required-field">
-                                  नियुक्तीची तारीख
-                                </label>
-                            </div>
-                            <div class="col-md-3">
-                               <input type="date" id="appointmentOrderDate" name="appointmentOrderDate" class="form-control" required>
-                            </div>
-                        </div>
+                       
                         <hr/>                        
                     </div> 
 

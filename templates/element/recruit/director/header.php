@@ -67,6 +67,13 @@ function isActiveMenu($controller, $action, $currentController, $currentAction, 
               $currentPrefix
             ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "director", "action" => "staffSeniorityList"]); ?>"><i class="fas fa-users me-1"></i> उमेदवार निवड मान्यता</a>
           </li>
+
+          <li class="nav-item">
+            <a class="nav-link <?= isActiveMenu('director', 'staffOnboardingDistrictReport', $currentController, $currentAction, $currentPrefix) ?>"
+              href="<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'Director', 'action' => 'staffOnboardingDistrictReport']); ?>">
+              <i class="fas fa-chart-bar me-1"></i> शालार्थ अर्ज जिल्हानिहाय अहवाल
+            </a>
+          </li>
                
         <li class="nav-item ms-auto">
            <a class="nav-link text-warning" href="<?= $this->Url->build(["controller" => "Recruit", "action" => "logout"]); ?>">

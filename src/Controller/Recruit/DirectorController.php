@@ -149,6 +149,109 @@ class DirectorController extends AppController
         
     }
 
+    public function staffOnboardingDistrictReport()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->viewBuilder()->setLayout('recruit/director');
+
+        $districtsTable = $this->fetchTable('Districts');
+        $districtSummary = [];
+        foreach ($districtsTable->find()
+            ->select(['code', 'name'])
+            ->order(['name' => 'ASC'])
+            ->all() as $district
+        ) {
+            $districtCode = (string)$district->code;
+            $districtSummary[$districtCode] = [
+                'district_name' => (string)$district->name,
+                'total' => 0,
+                'statuses' => [],
+            ];
+        }
+
+        $appointmentsTable = $this->fetchTable('StaffOnboardingAppointments');
+        $applicationRows = $appointmentsTable->find()
+            ->select([
+                'application_id' => 'StaffOnboardingAppointments.id',
+                'status' => 'StaffOnboardingAppointments.status',
+                'district_code' => 'Districts.code',
+                'district_name' => 'Districts.name',
+            ])
+            ->leftJoin(
+                ['PostAdvertisementVacancies' => 'post_advertisement_vacancies'],
+                'CAST(PostAdvertisementVacancies.id AS TEXT) = StaffOnboardingAppointments.staff_id'
+            )
+            ->leftJoin(
+                ['Schools' => 'schools'],
+                'CAST(Schools.udise_code AS TEXT) = CAST(PostAdvertisementVacancies.school_udise_code AS TEXT)'
+            )
+            ->leftJoin(
+                ['Clusters' => 'clusters'],
+                'Clusters.code = Schools.cluster_code'
+            )
+            ->leftJoin(
+                ['Blocks' => 'blocks'],
+                'Blocks.code = CAST(Clusters.block_code AS INTEGER)'
+            )
+            ->leftJoin(
+                ['Districts' => 'districts'],
+                'Districts.code = CAST(Blocks.district_code AS INTEGER)'
+            )
+            ->where([
+                'StaffOnboardingAppointments.staff_id IS NOT' => null,
+                'StaffOnboardingAppointments.staff_id !=' => '0',               
+                'StaffOnboardingAppointments.shalarth_status' => '1',
+                
+            ])
+            ->distinct()
+            ->all();
+
+        $applicationsById = [];
+        foreach ($applicationRows as $row) {
+            $applicationId = (int)$row->application_id;
+            if (!isset($applicationsById[$applicationId])) {
+                $applicationsById[$applicationId] = [
+                    'status' => trim((string)$row->status) !== '' ? (string)$row->status : 'Not set',
+                    'districts' => [],
+                ];
+            }
+
+            if ($row->district_code !== null) {
+                $districtCode = (string)$row->district_code;
+                $applicationsById[$applicationId]['districts'][$districtCode] = (string)$row->district_name;
+            }
+        }
+
+        $unmappedDistrictCode = 'unmapped';
+        $districtSummary[$unmappedDistrictCode] = [
+            'district_name' => 'जिल्हा मॅप उपलब्ध नाही',
+            'total' => 0,
+            'statuses' => [],
+        ];
+        $statusTotals = [];
+        foreach ($applicationsById as $application) {
+            $matchedDistricts = $application['districts'];
+            if (count($matchedDistricts) === 1) {
+                $districtCode = (string)array_key_first($matchedDistricts);
+                if (!isset($districtSummary[$districtCode])) {
+                    $districtCode = $unmappedDistrictCode;
+                }
+            } else {
+                $districtCode = $unmappedDistrictCode;
+            }
+
+            $status = $application['status'];
+            $districtSummary[$districtCode]['total']++;
+            $districtSummary[$districtCode]['statuses'][$status] =
+                ($districtSummary[$districtCode]['statuses'][$status] ?? 0) + 1;
+            $statusTotals[$status] = ($statusTotals[$status] ?? 0) + 1;
+        }
+
+        $this->set('districtSummary', array_values($districtSummary));
+        $this->set('applicationStatuses', array_keys($statusTotals));
+        $this->set('totalApplications', count($applicationsById));
+    }
+
     public function ng2gTransfer()
     {
         $this->Authorization->skipAuthorization();
