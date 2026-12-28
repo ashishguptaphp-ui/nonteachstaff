@@ -1920,7 +1920,11 @@ class SansthaController extends AppController
         $casteCategoriesDetails = $casteCategoriesTable->find()->all();
         $casteCategoriesArray = $casteCategoriesTable
             ->find()
-            ->distinct(['code'])
+            ->select([
+                'code' => 'MIN(code)',
+                'category_name',
+            ])
+            ->groupBy(['category_name'])
             ->orderBy(['code' => 'ASC'])
             ->all()
             ->toArray();
@@ -2578,7 +2582,7 @@ if ($courtorderDate) {
                     return $this->advertisementJsonResponse(['success' => false, 'message' => 'Invalid Bindu Namavali data.'], 400);
                 }
 
-                $categoryId = filter_var($row['category_id'] ?? null, FILTER_VALIDATE_INT);
+                $categoryId = filter_var($row['category_code'] ?? null, FILTER_VALIDATE_INT);
                 $sanctioned = filter_var($row['sanctioned'] ?? null, FILTER_VALIDATE_INT);
                 $working = filter_var($row['working'] ?? null, FILTER_VALIDATE_INT);
                 $vacant = filter_var($row['vacant'] ?? null, FILTER_VALIDATE_INT);
@@ -2596,28 +2600,35 @@ if ($courtorderDate) {
 
                 $categoryIds[$categoryId] = true;
                 $binduNamavaliPayload[] = [
-                    'category_id' => $categoryId,
+                    'category_code' => $categoryId,
                     'sanctioned' => $sanctioned,
                     'working' => $working,
                     'vacant' => $vacant,
                 ];
             }
 
+            Log::debug('Bindu Namavali Payload: ' . print_r($binduNamavaliPayload, true));
+            Log::debug('Bindu Namavali Category IDs: ' . print_r(array_keys($categoryIds), true));
             $categoryNames = $this->fetchTable('CasteCategories')->find()
-                ->select(['id', 'category_name'])
-                ->where(['id IN' => array_keys($categoryIds)])
+                ->select(['code', 'category_name'])
+                ->where(['code IN' => array_keys($categoryIds)])
                 ->all()
-                ->combine('id', 'category_name')
+                ->combine('code', 'category_name')
                 ->toArray();
             if (count($categoryNames) !== count($categoryIds)) {
                 return $this->advertisementJsonResponse(['success' => false, 'message' => 'Invalid Bindu Namavali category.'], 400);
             }
 
-            foreach ($binduNamavaliPayload as &$row) {
-                $row['category'] = (string)$categoryNames[$row['category_id']];
+            $seenCategoryNames = [];
+            foreach ($binduNamavaliPayload as $index => $row) {
+                $categoryName = (string)$categoryNames[$row['category_code']];
+                if (isset($seenCategoryNames[$categoryName])) {
+                    return $this->advertisementJsonResponse(['success' => false, 'message' => 'Invalid Bindu Namavali category.'], 400);
+                }
+                $seenCategoryNames[$categoryName] = true;
+                $binduNamavaliPayload[$index]['category'] = $categoryName;
             }
-            unset($row);
-            usort($binduNamavaliPayload, static fn(array $left, array $right): int => $left['category_id'] <=> $right['category_id']);
+            usort($binduNamavaliPayload, static fn(array $left, array $right): int => $left['category_code'] <=> $right['category_code']);
         }
 
         $categories = ['SC', 'ST', 'OBC', 'VJNT', 'EWS', 'GENERAL','SEBC'];
@@ -2979,16 +2990,16 @@ if ($courtorderDate) {
                             'created' => $now,
                             'modified' => $now,
                         ]);
-                          Log::debug('Post Data demo3: ');
+                          Log::debug('Post Data demo6: ');
                         if (!$binduNamavaliTable->save($binduEntity)) {
                             throw new \RuntimeException(
                                 'Unable to save Bindu Namavali: ' . json_encode($binduEntity->getErrors())
                             );
                         }
-                          Log::debug('Post Data demo3: ');
+                          Log::debug('Post Data demo5: ');
                     }
                 }
-
+Log::debug('Post Data demo4: ');
                Log::debug('Post vacany Data: ' . print_r($vacancyPayload, true));
 
                 $postAdvertisementVacanciesTable = $this->fetchTable('PostAdvertisementVacancies');
@@ -4915,8 +4926,6 @@ public function saveStaffOnboarding()
             
             $this->request->allowMethod(['get', 'ajax']);
 
-            
-
             $staff_id = $this->request->getQuery('staff_id', $staff_id);
             if ($staff_id === null || $staff_id === '' || filter_var($staff_id, FILTER_VALIDATE_INT) === false || (int)$staff_id < 1) {
                 return $this->response
@@ -4927,8 +4936,6 @@ public function saveStaffOnboarding()
                         'message' => 'Missing or invalid staff id'
                     ]));
             }
-
-         
 
             $PostAdvertisementVacanciesTable = TableRegistry::getTableLocator()->get('PostAdvertisementVacancies');
             $PostAdvertisementVacanciesDetails = $PostAdvertisementVacanciesTable->find()
@@ -4972,7 +4979,11 @@ public function saveStaffOnboarding()
             if ($PostAdvertisementVacanciesDetails && !empty($PostAdvertisementVacanciesDetails->period)) {
                 $periodDiv .= '<div class="col-md-6"> ' . h($PostAdvertisementVacanciesDetails->period==1 ? 'पायाभूत' : '') . ' <input type="hidden" name="period" value="' . h($PostAdvertisementVacanciesDetails->period) . '"> </div>';
             }else{
-               /* $periodDiv .= '<label class="form-label fw-bold d-block">
+                $onchange = "hideDiv('periodDiv');showDiv('periodFileDiv');hideDiv('period2324Div');showBtn('saSubmitBtn_step6')";
+                $onchange1 = "hideDiv('periodFileDiv');showDiv('periodDiv');hideDiv('period2324Div')";
+                $onchange2 = "showDiv('period2324Div');showBtn('saSubmitBtn_step6');";
+                $onchange3 ="hideDiv('period2324Div');hideBtn('saSubmitBtn_step6');";
+                $periodDiv .= '<label class="form-label fw-bold d-block">
                             आपले सदस्य पद सन २०२३-२४ च्या संयमान्यतेनुसार आहे किंवा त्यापूर्वीचे पायाभूत आहे.
                             <span class="text-danger">*</span>
                         </label>
@@ -4986,7 +4997,7 @@ public function saveStaffOnboarding()
                                     id="periodYes"
                                     name="period"
                                     value="1"
-                                    onchange="hideDiv('periodDiv');showDiv('periodFileDiv');hideDiv('period2324Div');showBtn('saSubmitBtn_step6')"
+                                    onchange="'.$onchange.'"
                                 >
                                 <label class="form-check-label ms-2" for="periodYes">
                                     पायाभूत
@@ -5000,7 +5011,7 @@ public function saveStaffOnboarding()
                                     id="periodNo"
                                     name="period"
                                     value="2"
-                                    onchange="hideDiv('periodFileDiv');showDiv('periodDiv');hideDiv('period2324Div')"
+                                    onchange="'.$onchange1.'"
                                 >
                                 <label class="form-check-label ms-2" for="periodNo">
                                     सन २०२३-२४ नंतर पद मंजूर
@@ -5008,8 +5019,6 @@ public function saveStaffOnboarding()
                             </div>
 
                         </div>
-
-
                         <div id="periodDiv" class="mt-3 hidden">
                             <label for="courtOrdertext" class="form-label marathi-label required-field">
                                  २०२३-२४ च्या नंतरचे असल्यास, संचालित शासन मान्यता घेतली आहे का? 
@@ -5018,7 +5027,7 @@ public function saveStaffOnboarding()
                             <div class="form-check flex-fill">
                                 <input class="form-check-input" type="radio"
                                     id="period2324Yes" name="period2324" value="1"
-                                    onchange="showDiv('period2324Div');showBtn('saSubmitBtn_step6');">
+                                    onchange="'.$onchange2.'">
                                 <label class="form-check-label ms-2" for="period2324Yes">
                                     होय
                                 </label>
@@ -5027,7 +5036,7 @@ public function saveStaffOnboarding()
                             <div class="form-check flex-fill">
                                 <input class="form-check-input" type="radio"
                                     id="period2324No" name="period2324" value="2"
-                                    onchange="hideDiv('period2324Div');hideBtn('saSubmitBtn_step6');">
+                                    onchange="'.$onchange3.'">
                                 <label class="form-check-label ms-2" for="period2324No">
                                     नाही
                                 </label>
@@ -5042,7 +5051,7 @@ public function saveStaffOnboarding()
                         <div id="periodFileDiv" class="form-group mt-2 hidden">      
                             <input type="file" id="periodFile" name="periodFile" class="form-control file-upload-check" accept=".pdf">
                         </div>';
-                        */
+                        
             }
             if ($PostAdvertisementVacanciesDetails && !empty($PostAdvertisementVacanciesDetails->period2324)) {
                 $periodDiv .= '<div class="col-md-6"> ' . h($PostAdvertisementVacanciesDetails->period2324==1 ? 'आकृतिबंधाच्या मर्यादित २०२३-२४ च्या नंतरचे असल्यास, संचालित शासन मान्यता घेतली आहे का : होय' : 'नाही') . '<input type="hidden" name="period2324" value="' . h($PostAdvertisementVacanciesDetails->period2324) . '"> </div>';
@@ -5081,9 +5090,6 @@ public function saveStaffOnboarding()
 private function fetchSchoolUserDetails($username){
        // $username = '2706EO02SU';
         $data = ["user_id" => $username,"client" => "STAFFUSERMOBILE","timestamp" => time()];
-
-        /*echo "<pre>";
-        print_r($data);*/
 
         $secretKey ='STAFFUSERMOBILE_Wc3Af6Zu0Je2Tp7Er4Uyf9Gh3Jk6Lq2Bw8Y7qRt2Vm8Lp4Xn1Ks5Hd9Oi1As5D';
         //$encrypted = "axNq3SNt4vL5/EbHnRMYke0CiB4uaNfzqI+GWXWb2uI+me0EmZqnfpMtnPyKDmgHB/vBUKDzmZ6y6Ujq7sVNFY4kmkPvD8P5ixwPkspZCc4="; 
@@ -6934,5 +6940,8 @@ public function checkInstitutionCodeType()
     print_r($result);
     die;
 }
+
+
+
 
   }

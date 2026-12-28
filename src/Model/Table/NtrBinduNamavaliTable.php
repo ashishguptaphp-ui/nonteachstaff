@@ -14,7 +14,7 @@ class NtrBinduNamavaliTable extends Table
         $this->setTable('ntr_bindu_namavali');
         $this->setPrimaryKey('id');
 
-        $this->belongsTo('Applications', [
+        $this->belongsTo('PostAdvertisement', [
             'foreignKey' => 'application_id',
         ]);
     }

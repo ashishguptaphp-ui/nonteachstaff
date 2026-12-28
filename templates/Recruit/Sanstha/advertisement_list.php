@@ -774,7 +774,7 @@
                             <!-- मंजूर -->
                             <td>
                                 <input type="number"
-                                    name="sanctioned[<?= h($category->id) ?>]"
+                                    name="sanctioned[<?= h($category->code) ?>]"
                                     class="form-control sanctioned"
                                     value="0"
                                     min="0">
@@ -783,7 +783,7 @@
                             <!-- कार्यरत -->
                             <td>
                                 <input type="number"
-                                    name="working[<?= h($category->id) ?>]"
+                                    name="working[<?= h($category->code) ?>]"
                                     class="form-control working"
                                     value="0"
                                     min="0">
@@ -792,7 +792,7 @@
                             <!-- रिक्त (Read Only) -->
                             <td>
                                 <input type="number"
-                                    name="vacant[<?= h($category->id) ?>]"
+                                    name="vacant[<?= h($category->code) ?>]"
                                     class="form-control vacant"
                                     data-category-name="<?= h($category->category_name) ?>"
                                     value="0"
@@ -1613,22 +1613,53 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                             ng2g = response.data;
                             document.getElementById("adv_post_list").innerHTML = response.html;
                             const binduRows = response.data.binduNamavali || [];
+
                             const binduNamavaliHtml = binduRows.length
-                                ? `<h6>बिंदू नामावली</h6>
-                                    <div class="table-responsive">
-                                        <table class="table table-bordered table-sm">
-                                            <thead><tr><th>प्रवर्ग</th><th>मंजूर</th><th>कार्यरत</th><th>रिक्त</th></tr></thead>
-                                            <tbody>${binduRows.map(function(row) {
-                                                return `<tr>
-                                                    <td>${escapeHtml(row.category)}</td>
-                                                    <td>${escapeHtml(row.sanctioned)}</td>
-                                                    <td>${escapeHtml(row.working)}</td>
-                                                    <td>${escapeHtml(row.vacant)}</td>
-                                                </tr>`;
-                                            }).join('')}</tbody>
-                                        </table>
-                                    </div>`
+                                ? (() => {
+                                    const totals = binduRows.reduce((sum, row) => {
+                                        sum.sanctioned += Number(row.sanctioned) || 0;
+                                        sum.working += Number(row.working) || 0;
+                                        sum.vacant += Number(row.vacant) || 0;
+                                        return sum;
+                                    }, {
+                                        sanctioned: 0,
+                                        working: 0,
+                                        vacant: 0
+                                    });
+
+                                    return `<h6>बिंदू नामावली</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-bordered table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>प्रवर्ग</th>
+                                                        <th>मंजूर</th>
+                                                        <th>कार्यरत</th>
+                                                        <th>रिक्त</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    ${binduRows.map(function(row) {
+                                                        return `<tr>
+                                                            <td>${escapeHtml(row.category)}</td>
+                                                            <td>${escapeHtml(row.sanctioned)}</td>
+                                                            <td>${escapeHtml(row.working)}</td>
+                                                            <td>${escapeHtml(row.vacant)}</td>
+                                                        </tr>`;
+                                                    }).join('')}
+
+                                                    <tr class="table-primary fw-bold">
+                                                        <td>एकूण</td>
+                                                        <td>${totals.sanctioned}</td>
+                                                        <td>${totals.working}</td>
+                                                        <td>${totals.vacant}</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>`;
+                                })()
                                 : '<span class="text-muted">बिंदू नामावली उपलब्ध नाही.</span>';
+
                             document.getElementById('binduNamavaliDivShow').innerHTML = binduNamavaliHtml;
                             document.getElementById("periodDivShow").innerHTML = response.data.periodDivShow;
                             document.getElementById("cadetailsDivShow").innerHTML = response.data.cadetailsDivShow;
@@ -1945,7 +1976,9 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
             const saVacancyCategoryAliases = {
                 SC: ['SC'],
                 ST: ['ST'],
+                STPESA: ['STPESA'],
                 OBC: ['OBC'],
+                SBC: ['SBC'],
                 VJNT: ['VJNT', 'VJA', 'NTB', 'NTC', 'NTD'],
                 EWS: ['EWS'],
                 SEBC: ['SEBC'],
@@ -2307,7 +2340,7 @@ $('#approvedOrderPdfModal').on('hidden.bs.modal', function () {
                         const categoryMatch = String(sanctionedInput.attr('name') || '').match(/^sanctioned\[(\d+)\]$/);
                         if (categoryMatch) {
                             binduNamavali.push({
-                                category_id: Number(categoryMatch[1]),
+                                category_code: Number(categoryMatch[1]),
                                 sanctioned: Number(sanctionedInput.val()),
                                 working: Number(workingInput.val()),
                                 vacant: Number(vacantInput.val())
