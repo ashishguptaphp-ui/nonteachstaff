@@ -47,7 +47,8 @@ class DivisionClerkController extends AppController
             'vacantPostOptions',
             'saveVacantPostApplication',
             'shalarthStaffList',
-            'staffOnboardShalarthForward'
+            'staffOnboardShalarthForward',
+            'secondaryStaffList'
         ]);
 
         $user = $this->request->getAttribute('identity');

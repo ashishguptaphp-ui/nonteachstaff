@@ -589,9 +589,10 @@
                 <th>#</th>
                  <!--<th>Aid Type</th> -->
                 <th>Post</th> 
-               <th style="width: 20%;">School/Udise Code</th>
-            <th style="width: 20%;">Sansthas/Code</th>
-                <th>District code</th>
+             <th style="width: 20%;">School/Udise Code</th>
+                <th style="width: 20%;">Sansthas/Code</th>
+                <th>Candidate name</th>
+                <th>District name</th>
                 <th>Status</th>
                 <th>Action</th>
             </tr>
@@ -615,7 +616,7 @@
                         <?= h($post->post_name) ?> <?php $post->status?>
                     </td>
                                      
-                   <td>
+                     <td>
                       
                         <?= h($post->school_name) ?>
                     	<br>                      
@@ -627,10 +628,9 @@
                         	<br>
                         	 <?= h($post->institution_code) ?>
                     </td>
+                    	<td><?= h($post->candidate_name) ?></td>
                     <td>
-                      
-                        <?= h(substr($post->institution_code,0,4)) ?>
-                    </td>
+                    <?= h($post->district_name) ?></td>
                     	<td> <?= h($post->status) ?>
                     </td>
 
@@ -647,21 +647,7 @@
                                 <i class='fa-solid fa-address-card'></i>  अर्ज पहा
                             </a><br/>";
 
-                            if($post->status === 'draft') {
-
-                            echo "<a href='#' style='text-decoration:none;color:green;' class='approveApplication-open-transfer' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)."' data-id='".$post->id."' data-seq='".$idx."'>
-                                    <i class='fa-solid fa-arrow-trend-up'></i>  मंजुरी द्या
-                                </button><br/>";
-                                
-                               /* echo "<a href='#' style='text-decoration:none;color:#c98813;' class='returnApplication-open-transfer' data-id='".$post->id."' data-seq='".$idx."'>
-                                    <i class='fa-solid fa-reply-all'></i>  त्रुटी पुर्तेतसाठी परत पाठवा
-                                </a><br/>";
-                                */
-
-                                    echo "<a href='#' style='text-decoration:none;color:red;' class='rejectApplication-open-transfer' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ."' data-id='".$post->id."' data-seq='".$idx."'>
-                                    <i class='fa-solid fa-arrow-trend-down'></i>  नामंजूर करा
-                                </a>";
-                            }
+                            
                                 
 
                              }else{

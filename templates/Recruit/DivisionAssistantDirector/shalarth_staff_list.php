@@ -715,8 +715,9 @@
                 <th>Post</th> 
                  <!--<th>Staff Name</th>  --> 
                 <th style="width: 20%;">School/Udise Code</th>
-            <th style="width: 20%;">Sansthas/Code</th>
-                <th>District code</th>
+                <th style="width: 20%;">Sansthas/Code</th>
+                <th>Candidate name</th>
+                <th>District name</th>
                 <th>Status</th>
                 <th>Action</th>
             </tr>
@@ -745,7 +746,7 @@
                         <?= h($post->post_name) ?> 
                     </td>
                                      
-                  <td>
+                    <td>
                       
                         <?= h($post->school_name) ?>
                     	<br>                      
@@ -757,10 +758,9 @@
                         	<br>
                         	 <?= h($post->institution_code) ?>
                     </td>
+                    	<td><?= h($post->candidate_name) ?></td>
                     <td>
-                      
-                        <?= h(substr($post->institution_code,0,4)) ?>
-                    </td>
+                    <?= h($post->district_name) ?></td>
                     	<td> <?= h($post->status) ?>
                     </td>
 
@@ -776,14 +776,7 @@
                             echo "<a href='#' style='text-decoration:none;' class='startApplicationHistory-open-view' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)."' data-mode='1'  data-id='".$post->id."'>
                                 <i class='fa-solid fa-comments'></i>  टिप्पणी
                             </a><br/>";
-                           if($post->status === 'Forwarded_dyd_dei') {
-
-                            echo "<a href='#' style='text-decoration:none;color:green;' class='forwardApplication-open-transfer' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)."' data-id='".$post->id."' data-seq='".$idx."'>
-                                    <i class='fa-solid fa-arrow-trend-up'></i>  पुढे करा
-                                </a><br/>";
-                                
-                              
-                            }
+                          
                                 
 
                              }else{

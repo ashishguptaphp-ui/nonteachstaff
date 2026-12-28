@@ -719,9 +719,10 @@
                  <!--<th>Aid Type</th> -->
                 <th>Post</th> 
                  <!--<th>Staff Name</th>  --> 
-        <th style="width: 20%;">School/Udise Code</th>
-            <th style="width: 20%;">Sansthas/Code</th>
-                <th>District code</th>
+          <th style="width: 20%;">School/Udise Code</th>
+                <th style="width: 20%;">Sansthas/Code</th>
+                <th>Candidate name</th>
+                <th>District name</th>
                 <th>Status</th>
                 <th>Action</th>
             </tr>
@@ -750,7 +751,7 @@ $approvedLogDocument = $approvedLogDocuments[$post->soa_id] ?? null;
                     <td><?= h($idx++) ?></td>
                    
                     <td>
-                        <?= h($post->post_name) ?> <?php $post->status?>
+                        <?= h($post->post_name) ?> 
                     </td>
                                      
                    <td>
@@ -765,10 +766,9 @@ $approvedLogDocument = $approvedLogDocuments[$post->soa_id] ?? null;
                         	<br>
                         	 <?= h($post->institution_code) ?>
                     </td>
+                    	<td><?= h($post->candidate_name) ?></td>
                     <td>
-                      
-                        <?= h(substr($post->institution_code,0,4)) ?>
-                    </td>
+                    <?= h($post->district_name) ?></td>
                     	<td> <?= h($post->status) ?>
                     </td>
 
@@ -796,7 +796,7 @@ $approvedLogDocument = $approvedLogDocuments[$post->soa_id] ?? null;
                                 <i class='fa-solid fa-comments'></i>  टिप्पणी
                             </a><br/>";
 
-                             if($post->status !== 'Forwarded_dyd_dadi') {
+                             if($post->status == 'Forwarded_dyd_dei') {
                           echo "<a href='#' style='text-decoration:none;' class='forwardApplication-open-transfer' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)."' data-mode='1'  data-id='".$post->id."'>
                                 <i class='fa-solid fa-address-card'></i>  शालार्थ साठी नस्ती वर्ग करा
                             </a><br/>";

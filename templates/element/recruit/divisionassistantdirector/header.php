@@ -78,16 +78,26 @@ function isActiveMenu($controller, $action, $currentController, $currentAction, 
               ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "DivisionAssistantDirector", "action" => "staffSeniorityList"]); ?>"><i class="fas fa-users me-1"></i> वैयक्तिक मान्यता</a>
           </li>
         
-           <li class="nav-item">
-            <a class="nav-link <?= isActiveMenu(
-                  'DivisionClerk',
-                  'shalarthStaffList',
-                  $currentController,
-                  $currentAction,
-                  $currentPrefix
-              ) ?>" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "DivisionClerk", "action" => "shalarthStaffList"]); ?>"><i class="fas fa-users me-1"></i> 📊 शालार्थ मान्यता</a>
-          </li>
+        
        
+         <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" id="pendingApprovalsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-hourglass-half me-1"></i>  शालार्थ मान्यता
+            </a>
+            <ul class="dropdown-menu" aria-labelledby="pendingApprovalsDropdown">
+                <li>
+                    <a class="dropdown-item" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "DivisionAssistantDirector", "action" => "shalarthStaffList"]); ?>">
+                        <i class="fas fa-user me-2"></i>  प्रलंबित माध्यमिक अर्ज
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>             
+                <li>
+                    <a class="dropdown-item" href="<?= $this->Url->build(['prefix' => 'Recruit',"controller" => "DivisionAssistantDirector", "action" => "secondaryStaffList"]); ?>">
+                        <i class="fas fa-graduation-cap me-2"></i> सद्यस्थितीतील माध्यमिक अर्ज
+                    </a>
+                </li>
+            </ul>
+        </li>
         
         <li class="nav-item ms-auto"> <a class="nav-link text-warning" href="<?= $this->Url->build(["controller" => "recruit", "action" => "logout"]); ?>">
                 <i class="fas fa-sign-out-alt me-1"></i> बाहेर पडा (Logout)
