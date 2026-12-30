@@ -3163,6 +3163,49 @@ Log::debug('Post Data demo4: ');
             ->withStringBody(json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
+    private function validateOriginalCategoryAge(array $data, string $appointmentDate): ?string
+    {
+        $dob = $data['dob_date'] ?? null;
+        $categoryCode = (string)($data['originalCategory'] ?? '');
+
+        if (!is_string($dob) || preg_match('/^\d{4}-\d{2}-\d{2}$/D', $dob) !== 1) {
+            return 'Enter a valid date of birth.';
+        }
+
+        $categoryName = '';
+        if ($categoryCode !== '') {
+            $category = $this->fetchTable('CasteCategories')->find()
+                ->select(['category_name'])
+                ->where(['code' => (int)$categoryCode])
+                ->first();
+            $categoryName = $category ? (string)$category->category_name : '';
+        }
+
+        $categoryNameLower = mb_strtolower($categoryName, 'UTF-8');
+        $isReservedSpecialCategory =
+            str_contains($categoryNameLower, 'scheduled caste') ||
+            str_contains($categoryNameLower, 'अनुसूचित जाती') ||
+            str_contains($categoryNameLower, 'scheduled tribe') ||
+            str_contains($categoryNameLower, 'अनुसूचित जमात') ||
+            preg_match('/(^|[^a-z])(sc|st|nt)([^a-z]|$)/i', $categoryNameLower) === 1 ||
+            str_contains($categoryNameLower, 'nomadic') ||
+            str_contains($categoryNameLower, 'vimukta') ||
+            str_contains($categoryNameLower, 'विमुक्त') ||
+            str_contains($categoryNameLower, 'भटक्या');
+
+        $maximumAge = $isReservedSpecialCategory ? 43 : 38;
+        $referenceDate = new \DateTimeImmutable($appointmentDate);
+        $birthDate = new \DateTimeImmutable($dob);
+        $oldestAllowed = $referenceDate->modify("-{$maximumAge} years");
+        $youngestAllowed = $referenceDate->modify('-18 years');
+
+        if ($birthDate < $oldestAllowed || $birthDate > $youngestAllowed) {
+            return "The age must be between 18 and {$maximumAge} years on the appointment date.";
+        }
+
+        return null;
+    }
+
     private function getApprovedAdvertisementApprovalDocument(int $staffId): string
     {
         $approvalLog = $this->fetchTable('PostAdvertisementAuditLogs')->find()
@@ -3410,6 +3453,42 @@ public function saveStaffOnboarding()
                 'success' => false,
                 'message' => 'Enter a valid appointment date on or after the Sanstha date.',
             ], 400);
+        }
+
+        $ageValidationError = $this->validateOriginalCategoryAge($data, $appointmentOrderDate);
+        if ($ageValidationError !== null) {
+            return $this->advertisementJsonResponse([
+                'success' => false,
+                'message' => $ageValidationError,
+            ], 400);
+        }
+
+        $isRelaxedAppointmentPeriod =
+            $appointmentOrderDate >= '2025-04-04' &&
+            $appointmentOrderDate <= '2026-07-16';
+
+        $sscFile = $data['sscFile'] ?? null;
+        if (
+            !($sscFile instanceof \Psr\Http\Message\UploadedFileInterface) ||
+            $sscFile->getError() !== UPLOAD_ERR_OK
+        ) {
+            return $this->advertisementJsonResponse([
+                'success' => false,
+                'message' => 'SSC document is mandatory.',
+            ], 400);
+        }
+
+        if (!$isRelaxedAppointmentPeriod) {
+            $hscFile = $data['hscFile'] ?? null;
+            if (
+                !($hscFile instanceof \Psr\Http\Message\UploadedFileInterface) ||
+                $hscFile->getError() !== UPLOAD_ERR_OK
+            ) {
+                return $this->advertisementJsonResponse([
+                    'success' => false,
+                    'message' => 'HSC document is mandatory for appointments outside 04/04/2025 to 16/07/2026.',
+                ], 400);
+            }
         }
 
         $staffId = filter_var($data['staffId'] ?? null, FILTER_VALIDATE_INT);
@@ -6446,6 +6525,42 @@ public function saveShalarthStaffOnboarding()
                 'success' => false,
                 'message' => 'Enter a valid appointment date on or after the Sanstha date.',
             ], 400);
+        }
+
+        $ageValidationError = $this->validateOriginalCategoryAge($data, $appointmentOrderDate);
+        if ($ageValidationError !== null) {
+            return $this->advertisementJsonResponse([
+                'success' => false,
+                'message' => $ageValidationError,
+            ], 400);
+        }
+
+        $isRelaxedAppointmentPeriod =
+            $appointmentOrderDate >= '2025-04-04' &&
+            $appointmentOrderDate <= '2026-07-16';
+
+        $sscFile = $data['sscFile'] ?? null;
+        if (
+            !($sscFile instanceof \Psr\Http\Message\UploadedFileInterface) ||
+            $sscFile->getError() !== UPLOAD_ERR_OK
+        ) {
+            return $this->advertisementJsonResponse([
+                'success' => false,
+                'message' => 'SSC document is mandatory.',
+            ], 400);
+        }
+
+        if (!$isRelaxedAppointmentPeriod) {
+            $hscFile = $data['hscFile'] ?? null;
+            if (
+                !($hscFile instanceof \Psr\Http\Message\UploadedFileInterface) ||
+                $hscFile->getError() !== UPLOAD_ERR_OK
+            ) {
+                return $this->advertisementJsonResponse([
+                    'success' => false,
+                    'message' => 'HSC document is mandatory for appointments outside 04/04/2025 to 16/07/2026.',
+                ], 400);
+            }
         }
 
        
