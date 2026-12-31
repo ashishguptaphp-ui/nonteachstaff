@@ -5774,6 +5774,9 @@ $ng2g = $StaffOnboardingAppointmentsTable->find()
         $this->Authorization->skipAuthorization();
         $this->request->allowMethod(['post', 'ajax']);
         $data = $this->request->getData();
+
+        Log::info("Data List: " . json_encode($data));
+
          $staffId = filter_var($data['application_id'] ?? null, FILTER_VALIDATE_INT);
          $applicationId = filter_var($data['return_application_id'] ?? null, FILTER_VALIDATE_INT);
          $signedPdfData = $data['signed_pdf_data'] ?? null;
@@ -5892,43 +5895,63 @@ $ng2g = $StaffOnboardingAppointmentsTable->find()
             } 
     
             $returnedDocumentFields = [
-                'ssc_doc_chk' => 'माध्यमिक (SSC)',
-                'hsc_doc_chk' => 'उच्च माध्यमिक (HSC)',
-                'graduate_doc_chk' => 'पदवी (Graduate Degree)',
-                'post_graduate_doc_chk' => 'पदव्युत्तर पदवी (Post Graduate Degree)',
-                'adv_approval_doc_chk' => 'जाहिरात मंजूरी पत्र',
-                'advertisement_doc_chk' => 'जाहिरात',
-                'signature_doc_chk' => 'उमेदवारांच्या स्वाक्षरीची यादी',
-                'marking_doc_chk' => 'उमेदवार गुणांकन',
-                'resolution_doc_chk' => 'संस्थेचा ठराव',
-                'order_doc_chk' => 'आदेश',
-                'court_roster_doc_chk' => 'रोस्टर (Roster)',
-                'no_post_vacant' => 'पद रिक्त नाही ',
+                'ssc_doc_chk' => ['ssc_file', 'माध्यमिक (SSC)', 'ssc_doc_reason'],
+                'hsc_doc_chk' => ['hsc_file', 'उच्च माध्यमिक (HSC)', 'hsc_doc_reason'],
+                'graduate_doc_chk' => ['graduate_file', 'पदवी (Graduate Degree)', 'graduate_doc_reason'],
+                'post_graduate_doc_chk' => ['post_graduate_file', 'पदव्युत्तर पदवी (Post Graduate Degree)', 'post_graduate_doc_reason'],
+                'adv_approval_doc_chk' => ['adv_approval_file', 'जाहिरात मंजूरी पत्र', 'adv_approval_doc_reason'],
+                'advertisement_doc_chk' => ['advertisement_file', 'जाहिरात', 'advertisement_doc_reason'],
+                'signature_doc_chk' => ['signature_file', 'उमेदवारांच्या स्वाक्षरीची यादी', 'signature_doc_reason'],
+                'marking_doc_chk' => ['marking_file', 'उमेदवार गुणांकन', 'marking_doc_reason'],
+                'resolution_doc_chk' => ['resolution_file', 'संस्थेचा ठराव', 'resolution_doc_reason'],
+                'order_doc_chk' => ['order_file', 'आदेश', 'order_doc_reason'],
+                'court_roster_doc_chk' => ['court_roster_file', 'रोस्टर (Roster)', 'court_roster_doc_reason'],
+                'horizontalcertificate_doc_chk'=> ['horizontalcertificate_file', 'समांतर आरक्षण प्रमाणपत्र  दस्तऐवज', 'horizontalcertificate_doc_reason'],
+                'castecertificate_doc_chk'=> ['castecertificate_file', ' जात प्रमाणपत्र दस्तऐवज', 'castecertificate_doc_reason'],
+                'court_order_doc_chk'=> ['court_order_file', 'न्यायालयीन आदेश', 'court_order_doc_reason'],
             ];
+            $transactionId = $onboard->id . random_int(100000, 999999);
+            $createdAt = time();
+            $returnRemark = trim((string)($data['return_remark'] ?? ''));
+            $returnedDocumentLabels = [];
 
-            foreach ($returnedDocumentFields as $checkboxName => $fieldName) {
+            foreach ($returnedDocumentFields as $checkboxName => [$fieldName, $fieldLabel, $reasonFieldName]) {
                 if (!empty($data[$checkboxName])) {
-                    $insertData[] = ['rtn_field_name' => $fieldName];
+                    $returnedDocumentLabels[] = $fieldLabel;
+                    $insertData[] = [
+                        'app_id' => $onboard->id,
+                        'transaction_id' => $transactionId,
+                        'rtn_field_name' => $fieldName,
+                        'rtn_field_reason' => trim((string)($data[$reasonFieldName] ?? '')) ?: $returnRemark,
+                        'rtn_user_id' => (int)$userId,
+                        'rtn_created_at' => $createdAt,
+                        'rtn_fwd_to' => 1,
+                        'rtn_fwd_to_target' => '',
+                        'status' => 'returned',
+                    ];
                 }
             }
 
-        $insertDataText = implode(', ', array_column($insertData, 'rtn_field_name'));
-
-        $insertDataText2 = implode('<br> ', array_map(
-                function ($item, $index) {
-                    return ($index + 1) . '.' . $item['rtn_field_name'];
-                },
-                $insertData,
-                array_keys($insertData)
-            ));
-
-        if (!empty($insertDataText)) {
-            if (!empty($data['return_remark'])) {
-                $data['return_remark'] .= "\nDocuments returned: " . $insertDataText;
-            } else {
-                $data['return_remark'] = 'Documents returned: ' . $insertDataText;
+            if ($returnRemark !== '') {
+                $insertData[] = [
+                    'app_id' => $onboard->id,
+                    'transaction_id' => $transactionId,
+                    'rtn_field_name' => 'overall_remark',
+                    'rtn_field_reason' => $returnRemark,
+                    'rtn_user_id' => (int)$userId,
+                    'rtn_created_at' => $createdAt,
+                    'rtn_fwd_to' => 1,
+                    'rtn_fwd_to_target' => '',
+                    'status' => 'returned',
+                ];
             }
-        }
+
+            if ($returnedDocumentLabels !== []) {
+                $documentsText = implode(', ', $returnedDocumentLabels);
+                $data['return_remark'] = $returnRemark !== ''
+                    ? $returnRemark . "\nDocuments returned: " . $documentsText
+                    : 'Documents returned: ' . $documentsText;
+            }
 
             $signedPdfDirectory = WWW_ROOT . 'uploads' . DS . 'staffonboarding' . DS . 'return' . DS;
             if (!is_dir($signedPdfDirectory) && !mkdir($signedPdfDirectory, 0775, true) && !is_dir($signedPdfDirectory)) {
@@ -5962,6 +5985,20 @@ $ng2g = $StaffOnboardingAppointmentsTable->find()
                     ->withStringBody(json_encode([
                         'success' => false,
                         'message' => 'Unable to return staff onboarding application'
+                    ]));
+            }
+
+            $StaffOnboardApplicationReturnsTable = TableRegistry::getTableLocator()
+                ->get('StaffOnboardApplicationReturns');
+            $returnEntities = $StaffOnboardApplicationReturnsTable->newEntities($insertData);
+            if (!$StaffOnboardApplicationReturnsTable->saveMany($returnEntities)) {
+                $connection->rollback();
+                return $this->response
+                    ->withStatus(422)
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Unable to save returned application details'
                     ]));
             }
 

@@ -859,6 +859,10 @@
                                  echo "<a href='#' style='text-decoration:none;color:#c98813;' class='returnApplication-open-transfer' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ."' data-id='".$post->id."' data-seq='".$idx."'>
                                     <i class='fa-solid fa-arrow-trend-down'></i>  त्रुटी पुरतेनासाठी परत पाठवा (दुरुस्तीसाठी)
                                 </a>";                              
+                            } elseif($post->status === 'Forwarded_dyd_dadi1') {
+                                echo "<button type='button' class='btn btn-sm btn-outline-primary mark-submitted d-none' data-app-id='".(int)$post->soa_id."'>
+                                    <i class='fa-solid fa-rotate-left'></i> Mark Submitted
+                                </button><br/>";
                             }
                                                                
                             }else{
@@ -4440,6 +4444,51 @@ $(document).ready(function() {
         $('#approvedOrderPdfFrame').attr('src', 'about:blank');
     });
 
+
+  $(document).on('click', '.mark-submitted', function () {
+            const button = $(this);
+            const appId = button.data('app-id');
+
+            if (!appId) {
+                alert('Invalid application ID.');
+                return;
+            }
+            if (!window.confirm('Change this application status to Submitted?')) {
+                return;
+            }
+
+            $.ajax({
+                url: '<?= $this->Url->build(["controller" => "District", "action" => "staffOnboardMarkSubmitted"]); ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: { app_id: appId },
+                headers: {
+                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content')
+                },
+                beforeSend: function () {
+                    button.prop('disabled', true).text('Processing...');
+                },
+                success: function (response) {
+                    if (!response.success) {
+                        alert(response.message || 'Unable to update application status.');
+                        return;
+                    }
+                    alert(response.message);
+                    window.location.reload();
+                },
+                error: function (xhr) {
+                    const message = xhr.responseJSON && xhr.responseJSON.message
+                        ? xhr.responseJSON.message
+                        : 'Unable to update application status.';
+                    alert(message);
+                },
+                complete: function () {
+                    button.prop('disabled', false).text('Mark Submitted');
+                }
+            });
+        });
+        
+        
     });
 
     </script>

@@ -5984,7 +5984,7 @@ $ng2g = $StaffOnboardingAppointmentsTable->find()
                     ]));
             }
 
-            if ($application->status !== 'Forwarded_dyd_deis') {
+            if ($application->status !== 'Forwarded_dyd_dadi') {
                 $connection->rollback();
                 return $this->response
                     ->withStatus(409)
