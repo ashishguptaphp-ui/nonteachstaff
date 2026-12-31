@@ -76,7 +76,8 @@ class DivisionClerkController extends AppController
         $this->did =  $division->id;
         $this->dcode =  $division->code;
         $this->Jurisdiction =  $division->Jurisdiction;
-        
+    
+
         $this->statuses = [
                         'dyd_clerk_primary_desk_pending','dyd_clerk_secondary_desk_pending','dyd_clerk_higher_secondary_desk_pending'
                         ];   

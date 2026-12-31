@@ -65,7 +65,8 @@ class DivisionController extends AppController
             'shalarthStaffList',
             'staffOnboardShalarthForward',
             'secondaryStaffList',
-            'shalarthHigherStaffList'
+            'shalarthHigherStaffList',
+            'staffOnboardReturnPrepare'
         ]);
 
         $user = $this->request->getAttribute('identity');
@@ -5264,5 +5265,448 @@ $ng2g = $StaffOnboardingAppointmentsTable->find()
 
     }
 
+
+    public function staffOnboardReturnPrepare()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->request->allowMethod(['post', 'ajax']);
+        $data = $this->request->getData();
+        $staffId = filter_var($data['application_id'] ?? null, FILTER_VALIDATE_INT);
+
+        if (!$staffId) {
+            return $this->response->withStatus(400)->withType('application/json')
+                ->withStringBody(json_encode(['success' => false, 'message' => 'Invalid staff application.']));
+        }
+
+        $appointmentsTable = $this->fetchTable('StaffOnboardingAppointments');
+        $onboard = $appointmentsTable->find()
+            ->where(['staff_id' => $staffId])
+            ->order(['id' => 'DESC'])
+            ->first();
+
+        if (!$onboard) {
+            return $this->response->withStatus(404)->withType('application/json')
+                ->withStringBody(json_encode(['success' => false, 'message' => 'Staff onboarding application not found.']));
+        }
+
+        $returnedDocuments = $this->getStaffOnboardRejectedDocuments($data);
+        $remark = trim((string)($data['return_remark'] ?? ''));
+        if (!$returnedDocuments && $remark === '') {
+            return $this->response->withStatus(400)->withType('application/json')
+                ->withStringBody(json_encode(['success' => false, 'message' => 'Select a rejection reason or enter a remark.']));
+        }
+
+        $pdfLines = [];
+        foreach ($returnedDocuments as $index => $document) {
+            $pdfLines[] = ($index + 1) . '. ' . $document;
+        }
+        if ($remark !== '') {
+            $pdfLines[] = 'शेरा: ' . $remark;
+        }
+
+        $generatedDocument = 'uploads/staffonboarding/return/staff_order_return_' . $onboard->id . '.pdf';
+        $generation = $this->generateStaffReturnLetter((int)$onboard->id, implode("\n", $pdfLines));
+        if (is_object($generation) && method_exists($generation, 'getStatusCode') && $generation->getStatusCode() >= 400) {
+            $generationData = json_decode((string)$generation->getBody(), true);
+            return $this->response->withStatus(500)->withType('application/json')
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => $generationData['message'] ?? 'Unable to generate the rejection PDF.',
+                ]));
+        }
+        if (!is_file(WWW_ROOT . $generatedDocument)) {
+            return $this->response->withStatus(500)->withType('application/json')
+                ->withStringBody(json_encode(['success' => false, 'message' => 'Return PDF was not created.']));
+        }
+
+        $basePath = $this->request->getAttribute('base') ?? '';
+        $pdfUrl = $this->request->scheme() . '://' . $this->request->host()
+            . $basePath . '/' . ltrim($generatedDocument, '/')
+            . '?v=' . filemtime(WWW_ROOT . $generatedDocument);
+
+        return $this->response->withType('application/json')
+            ->withStringBody(json_encode([
+                'success' => true,
+                'url' => $pdfUrl,
+                'staff_id' => $staffId,
+                'application_id' => $onboard->id,
+            ]));
+    }
+
+
+    public function generateStaffReturnLetter($appId, $text)
+    {
+        $this->autoRender = false;
+        try {
+            $appId = (int)$appId;
+            if ($appId <= 0) {
+                throw new \InvalidArgumentException('Invalid application ID.');
+            }
+
+            $appointment = $this->fetchTable('StaffOnboardingAppointments')->find()
+                ->where(['id' => $appId])
+                ->first();
+            if (!$appointment) {
+                throw new \RuntimeException('Staff onboarding application not found.');
+            }
+
+            $vacancy = $this->fetchTable('PostAdvertisementVacancies')->find()
+                ->where(['id' => $appointment->staff_id])
+                ->first();
+            if (!$vacancy) {
+                throw new \RuntimeException('Staff vacancy details not found.');
+            }
+
+            $uploadDir = WWW_ROOT . 'uploads' . DS . 'staffonboarding' . DS . 'return' . DS;
+            $qrcodeDir = $uploadDir . 'qrcodes' . DS;
+            foreach ([$uploadDir, $qrcodeDir] as $directory) {
+                if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+                    throw new \RuntimeException('Unable to create the rejection PDF directory.');
+                }
+            }
+
+            $endPoint = 'uploads/staffonboarding/return/staff_order_return_' . $appId . '.pdf';
+            $outputPath = WWW_ROOT . $endPoint;
+            $tempHtmlPath = $uploadDir . 'temp_return_letter.html';
+            $basePath = $this->request->getAttribute('base') ?? '';
+            $fullUrl = $this->request->scheme() . '://' . $this->request->host() . $basePath . '/' . $endPoint;
+            $letterData = [
+                'app_id' => $appId,
+                'targetAppUrl' => $fullUrl,
+                'targetQRUrl' => $this->request->scheme() . '://' . $this->request->host()
+                    . $basePath . '/uploads/staffonboarding/return/qrcodes/staff_order_return_' . $appId . '.png',
+                'targetQRPath' => $qrcodeDir . 'staff_order_return_' . $appId . '.png',
+                'teacher_name' => (string)$appointment->candidate_name,
+                'designation' => (string)$vacancy->post_name,
+                'school_name' => (string)($vacancy->school_name ?? ''),
+                'return_text' => nl2br(h((string)$text)),
+            ];
+            $html = $this->renderReturnLetterViewContent($letterData);
+            if (file_put_contents($tempHtmlPath, $html) === false) {
+                throw new \RuntimeException('Unable to write temporary return letter.');
+            }
+
+            $wkhtmltopdfBinary = $this->findWkhtmltopdfBinary();
+            if ($wkhtmltopdfBinary === null) {
+                throw new \RuntimeException('wkhtmltopdf is not installed or not available in PATH.');
+            }
+
+            $cmd = sprintf(
+                '%s --enable-local-file-access --encoding UTF-8 --page-size A4 %s %s',
+                escapeshellarg($wkhtmltopdfBinary),
+                escapeshellarg($tempHtmlPath),
+                escapeshellarg($outputPath)
+            );
+            $output = [];
+            $statusCode = 0;
+            exec($cmd . ' 2>&1', $output, $statusCode);
+            if ($statusCode !== 0 || !is_file($outputPath)) {
+                throw new \RuntimeException('PDF generation failed: ' . implode("\n", $output));
+            }
+
+            return null;
+        } catch (\Throwable $e) {
+            error_log('generateStaffreturnLetter failed: ' . $e->getMessage());
+            return $this->response->withStatus(500)->withType('application/json')
+                ->withStringBody(json_encode(['success' => false, 'message' => $e->getMessage()]));
+        }
+    }
+
+
+
+    private function renderReturnLetterViewContent($data): string
+    {
+        $base64ImageQR = '';
+        if (!empty($data['targetQRPath']) && file_exists($data['targetQRPath'])) {
+            $imageDataQR = base64_encode(file_get_contents($data['targetQRPath']));
+            $base64ImageQR = 'data:image/png;base64,' . $imageDataQR;
+        }
+
+        $base64Image = $this->getActiveHeaderImageDataUri((int)$this->user_id);
+
+        return '<!DOCTYPE html>
+                <html lang="mr">
+                <head>
+                    <meta charset="UTF-8">
+                    <style>
+                        @page {
+                            size: A4 portrait;
+                            margin: 12mm;
+                        }
+
+                        body {
+                            font-family: "DejaVu Sans", "Nirmala UI", "Mangal", "Arial Unicode MS", sans-serif;
+                            font-size: 20px;
+                            line-height: 1.7;
+                            margin: 0;
+                            padding: 0;
+                            color: #111;
+                        }
+
+                        .letter-page {
+                            width: 100%;
+                            box-sizing: border-box;
+                        }
+
+                        .indent {
+                            display: inline-block;
+                            margin-left: 20px;
+                        }
+
+                        /* Header image */
+                        .header-wrap {
+                            width: 100%;
+                            margin: 0 0 8px 0;
+                            padding: 0;
+                        }
+
+                        .header-img {
+                            display: block;
+                            width: 100%;
+                            height: auto;
+                            margin: 0 auto;
+                        }
+
+                        /* QR code */
+                        .qrcode-img {
+                            width: 300px;
+                            height: auto;
+                            border: 2px solid #1da5bd;
+                        }
+
+                        /* Metadata table */
+                        .meta-table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin-bottom: 15px;
+                        }
+
+                        .meta-table td {
+                            vertical-align: top;
+                            padding: 2px 0;
+                        }
+
+                        /* Text alignment */
+                        .text-right {
+                            text-align: right;
+                        }
+
+                        .right {
+                            float: right;
+                        }
+
+                        /* Recipient */
+                        .recipient {
+                            margin: 15px 0;
+                            line-height: 1.6;
+                        }
+
+                        /* Subject */
+                        .subject-box {
+                            font-weight: bold;
+                            margin: 15px 0;
+                            padding: 6px 10px;
+                            background-color: #f4f4f4;
+                            border-left: 3px solid #666;
+                        }
+
+                        /* Reference */
+                        .reference {
+                            margin-bottom: 15px;
+                        }
+
+                        /* Main content */
+                        .content {
+                            text-align: justify;
+                            text-indent: 30px;
+                            margin-top: 15px;
+                            line-height: 1.8;
+                        }
+
+                        /* Existing signature table */
+                        .signature-table {
+                            width: 100%;
+                            margin-top: 50px;
+                            border-collapse: collapse;
+                            page-break-inside: avoid;
+                        }
+
+                        /* Signature wrapper */
+                        .signature-wrap {
+                            width: 100%;
+                            margin-top: 40px;
+                            clear: both;
+                        }
+
+                        .signature-block {
+                            float: right;
+                            width: 260px;
+                            text-align: right;
+                            margin-top: 10px;
+                            margin-bottom: 10px;
+                        }
+
+                        .signature {
+                            text-align: right;
+                            margin: 0;
+                        }
+
+                        /* Rejection DSC signature block */
+                        .staff-rejection-dsc-signature-block {
+                            position: relative;
+                            width: 260px;
+                            margin-left: auto;
+                            margin-right: 0;
+                            text-align: right;
+                            margin-top: 10px;
+                            page-break-inside: avoid;
+                        }
+
+                        .staff-rejection-dsc-signature-label {
+                            margin: 0;
+                            text-align: right;
+                            font-size: 20px;
+                            font-weight: 600;
+                        }
+
+                        .staff-rejection-dsc-signature-area {
+                            width: 260px;
+                            height: 75px;
+                            margin-left: auto;
+                            margin-right: 0;
+                            text-align: right;
+                        }
+
+                        .staff-rejection-dsc-signature-marker {
+                            display: block;
+                            font-family: Arial, sans-serif;
+                            font-size: 8px;
+                            line-height: 10px;
+                            color: #ffffff;
+                            white-space: nowrap;
+                        }
+
+                         /* return DSC signature block */
+                        .staff-return-dsc-signature-block {
+                            position: relative;
+                            width: 260px;
+                            margin-left: auto;
+                            margin-right: 0;
+                            text-align: right;
+                            margin-top: 10px;
+                            page-break-inside: avoid;
+                        }
+
+                        .staff-return-dsc-signature-label {
+                            margin: 0;
+                            text-align: right;
+                            font-size: 20px;
+                            font-weight: 600;
+                        }
+
+                        .staff-return-dsc-signature-area {
+                            width: 260px;
+                            height: 75px;
+                            margin-left: auto;
+                            margin-right: 0;
+                            text-align: right;
+                        }
+
+                        .staff-return-dsc-signature-marker {
+                            display: block;
+                            font-family: Arial, sans-serif;
+                            font-size: 8px;
+                            line-height: 10px;
+                            color: #ffffff;
+                            white-space: nowrap;
+                        }
+
+
+                        /* Copy section */
+                        .copy-section {
+                            margin-top: 40px;
+                            padding-top: 10px;
+                            border-top: 1px dashed #aaa;
+                            font-size: 13px;
+                            page-break-inside: avoid;
+                        }
+
+                        .copy-to {
+                            margin-top: 70px;
+                            clear: both;
+                            font-weight: 600;
+                        }
+
+                        div p {
+                            font-family: "DejaVu Sans", "Nirmala UI", "Mangal", "Arial Unicode MS", sans-serif;
+                            font-size: 20px;
+                            line-height: 1.7;
+                            margin: 0 0 12px 0;
+                            text-align: justify;
+                        }
+
+                        div p b,
+                        div p strong {
+                            font-family: inherit;
+                            font-size: inherit;
+                            line-height: inherit;
+                            font-weight: bold;
+                            vertical-align: baseline;
+                        }
+                    </style>
+                </head>
+                <body>
+                <div class="letter-page">
+                    ' . (!empty($base64Image) ? '<div class="header-wrap"><img class="header-img" src="' . $base64Image . '">
+                </div>' : '') . '
+                <div>
+                    प्रति,
+                <div>
+                    <span class="indent">अध्यक्ष/सचिव संबंधित संस्था, </span>
+                </div>
+                <div class="subject">
+                    विषय :- कनिष्‍ठ लिपिक/प्रयोगशाळा सहाय्यक/ग्रंथपाल पदी वैयक्तीक मान्‍यताबाबत.
+                </div>
+                <div>
+                    संदर्भ :-
+                    <br>
+                    ' . $this->transliterateToMarathi("१. शासन पत्र क्र.न्‍यायाप्र/२०२३/प्र.क्र.३०/टिएनटी-२ दि.२१.०२.२०२४.
+                    <br>
+                    २. शिक्षण संचालनालयाचे पत्रक्र.शिसंमा-२०२४/शिक्षकेत्‍तर/न्‍याप्र-५०५८/२१/टी-४/११७९ दि.०१.०३.२०२४.
+                    <br>
+                    ३. संचालनालयाचे पत्रक्र.शिसंमा/शिक्षकेत्‍तर पदभरती/कार्यासन टि-४/२५९२ दि.२८.०५.२०२५.
+                    <br>
+                     ४. शालेय शिक्षण व क्रीडा विभाग यांचे शासन निर्णय क्रमांक संकीर्ण-२०२६/प्र.क्र.२६६/ई-१७६८६६७/टीएनटी-१ दि.११.०८.२०२६.
+                    <br>
+                    ५. शाळेचा प्रस्‍ताव ") . '
+                </div>
+                <div>
+                    <p>उपरोक्त संदर्भाधिन पत्रानुसार <strong>' . h($data['school_name'] ?? '') . '</strong> येथील <strong>' . h($data['teacher_name'] ?? '') . '</strong> यांची <strong>' . h($data['designation'] ?? '') . '</strong> पदावर नियुक्ती मान्यतेसाठी प्रस्ताव सादर करण्यात आला होता.</p>
+                    <p>प्रस्तावाच्या छाननीअंती खालील त्रुटी आढळून आल्या आहेत.</p>
+                </div>
+                <div>' . ($data['return_text'] ?? '') . '</div>
+                <div>
+                    <p>उपरोक्त प्रस्तावामध्ये वरील त्रुटी आढळून आल्याने सदर प्रस्ताव परत पाठविण्यात येत आहे. सदर प्रस्तावातील त्रुटींची पूर्तता करून १५ दिवसांच्या आत फेरसादर करावा.</p>
+                </div>
+                <div>
+                    <div class="staff-return-dsc-signature-block" id="staff-return-dsc-signature-position">
+                        <p class="staff-return-dsc-signature-label">स्वाक्षरी/-</p>
+                        <span class="staff-return-dsc-signature-marker">STAFF_RETURN_DSC_SIGNATURE_POSITION_2026</span>
+                        <div class="staff-return-dsc-signature-area"></div>
+                    </div>
+                    <p style="margin:0;">
+                        प्रत -
+                    </p>
+                    <p>
+                        १. मुख्‍याध्‍यापक  संबंधित शाळा  यांना माहितीसाठी व पुढील कार्यवाहीसाठी
+                    </p>
+                    <p>
+                        २.संबंधित कर्मचारी यांना मुख्‍याध्‍यापकामार्फत.
+                    </p>
+                </div>
+            </body>
+            </html>';
+            //Forwarded_dyd_deis
+    }
 
 }

@@ -109,7 +109,7 @@ class GeneralUtilitiesController extends AppController
             'replyToReturnApplication',
             'replyToReturnApplicationSubmission',
             'getStaffonBoardingHistory',
-            'rejectApplicationForm'
+            'rejectApplicationForm',
         ]);
         
 
@@ -2736,7 +2736,7 @@ foreach ($documentGroups as $group) {
 
         
         $html = '<form id="returnApplicationForm" method="post" enctype="multipart/form-data">
-                    <input type="hidden" name="application_id" value="'. $app_id .'"><div class="row mb-2">
+                    <input type="hidden" name="return_id" value="'. $app_id .'"><div class="row mb-2">
                     <div class="card shadow">                 
                         <div class="card-body">
                             <div class="alert alert-warning">

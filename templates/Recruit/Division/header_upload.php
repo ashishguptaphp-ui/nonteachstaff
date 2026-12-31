@@ -762,14 +762,15 @@
                         ]) ?>
                             <div class="mb-3">
                                 <label for="headerTitle" class="form-label fw-semibold">
-                                    शीर्षक
+                                    कृपया आपल्या कार्यालयाच्या अधिकृत लेटरहेडचा केवळ वरील शीर्षलेख (Header) अपलोड करावा. आपल्या कार्यालयामार्फत या प्रणालीद्वारे तयार करण्यात येणाऱ्या सर्व नियुक्ती आदेशांसाठी (Work Orders) तसेच इतर पत्रव्यवहारासाठी हाच शीर्षलेख वापरण्यात येईल.
                                 </label>
                                 <input
-                                    type="text"
+                                    type="hidden"
                                     class="form-control"
                                     id="headerTitle"
                                     name="header_title"
                                     placeholder="शीर्षक प्रविष्ट करा"
+                                    value="Education Department"
                                 >
                             </div>
                             <div class="mb-3">

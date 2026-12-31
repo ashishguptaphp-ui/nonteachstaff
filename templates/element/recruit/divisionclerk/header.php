@@ -38,6 +38,15 @@ function isActiveMenu($controller, $action, $currentController, $currentAction, 
         $currentAction === $action
     ) ? 'active' : '';
 }
+
+$last4 = substr($user["username"], -4);
+$dnone = '';
+if($last4=='CLRH'){
+  $dnone = 'd-none';
+}else{
+  $dnone = '';
+}
+
 ?>
 </header>
 <!-- ✅ NAVBAR -->
@@ -79,7 +88,7 @@ function isActiveMenu($controller, $action, $currentController, $currentAction, 
      
          
         
-          <li class="nav-item dropdown">
+          <li class="nav-item dropdown <?php echo $dnone;?>">
             <a class="nav-link dropdown-toggle" href="#" id="pendingApprovalsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="fas fa-hourglass-half me-1"></i>  शालार्थ मान्यता
             </a>

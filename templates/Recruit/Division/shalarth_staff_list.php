@@ -695,6 +695,30 @@
     display: none !important;
 }
 
+
+#approvedOrderPdfModal {
+    position: fixed;
+    z-index: 10030 !important;
+}
+
+
+#panel {
+	position: fixed;
+	padding-top: 8%;
+	padding-bottom: 0;
+	padding-left: 0;
+	padding-right: 0;
+	margin: 0;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+    z-index: 10020;
+	background: rgba(255, 255, 255, 0.9);
+	display: none;
+	text-align: center;
+}
+
 </style>
 
 <h5 style="margin:0px;padding:10px; color: #1a237e; border-bottom: 2px solid #1a237e;">
@@ -776,9 +800,22 @@
                             echo "<a href='#' style='text-decoration:none;' class='startApplicationHistory-open-view' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)."' data-mode='1'  data-id='".$post->id."'>
                                 <i class='fa-solid fa-comments'></i>  टिप्पणी
                             </a><br/>";
-                           if($post->status === 'Forwarded_dyd_adi') {
+                           if($post->status === 'Forwarded_dyd_deis') {
 
-                                                   echo "<a href='javascript:void(0);'
+                            echo "<a href='#' style='text-decoration:none;color:green;'  class='approvedApplication-open-transfer' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)."' data-mode='1'  data-id='".$post->id."'>
+                                <i class='fa-solid fa-arrow-trend-up'></i>   मंजूर करा
+                            </a><br/>";
+                              echo "<a href='#' style='text-decoration:none;color:red;' class='rejectApplication-open-transfer' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)."' data-mode='1'  data-id='".$post->id."'>
+                                <i class='fa-solid fa-arrow-trend-down'></i>   नामंजूर करा
+                            </a><br/>";
+
+                             echo "<a href='#' style='text-decoration:none;color:#c98813;' class='returnApplication-open-transfer' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ."' data-id='".$post->id."' data-seq='".$idx."'>
+                                    <i class='fa-solid fa-arrow-trend-down'></i>  त्रुटी पुरतेनासाठी परत पाठवा (दुरुस्तीसाठी)
+                                </a>";
+
+                           }
+                            if($post->status == 'approved_dyd'){ 
+                                echo "<a href='javascript:void(0);'
                                     style='text-decoration:none;'
                                     class='infoApplication-open-transfer'
                                     data-staffObject='" . htmlspecialchars(
@@ -1329,34 +1366,6 @@
 </div>
 
 
-<!-- Return Application Slide Panel -->
-<div id="returnApplicationSlider" class="slide-panel" aria-hidden="true" style="border:3px solid #537895;">
-    <!-- Header -->
-    <div class="slide-header d-flex justify-content-between align-items-center">
-        <div style="width:100%;">
-            <h5 class="mb-0"><i class="fas fa-arrow-trend-up me-1"></i> Non-Grant → Aided Transfer </h5>
-            <!--<small class="text-muted">Case ID: <span id="caseId"></span></small>-->
-        </div>
-        <button style="font-size:27px;" class="btn btn-sm btn-outline-danger returnApplication-close-slider">X</button>
-    </div>
-
-    <!-- Body -->
-    <div class="slide-body">
-        <div class="form-container">
-            <div id="returnHtmlForm"></div>
-
-        </div>
-
-    </div>
-
-    <!-- Footer -->
-    <div class="slide-footer text-end">
-                <button class="btn btn-secondary btn-sm returnApplication-close-slider">Close</button>
-            
-    </div>
-
-</div>
-
 
 
 
@@ -1479,166 +1488,18 @@
 
 
 
-<!-- Slide Panel -->
-<div id="rejectApplicationSlider"
-     class="slide-panel"
-     aria-hidden="true"
-     style="border:3px solid #537895;">
+<?php echo $this->element('recruit/division/reject_model_shalarth') ?>
 
-    <!-- Header -->
-    <div class="slide-header d-flex justify-content-between align-items-center">
-        <div style="width:100%;">
-            <h5 class="mb-0">
-                <i class="fas fa-arrow-trend-up me-1"></i>
-                कर्मचारी निवड 
-            </h5>
-        </div>
+<?php echo $this->element('recruit/division/return_model_shalarth') ?>
 
-        <button style="font-size:27px;"
-                class="btn btn-sm btn-outline-danger rejectApplication-close-slider">
-            X
-        </button>
-    </div>
+<?php echo $this->element('recruit/division/approved_shalarth') ?>
 
-    <!-- Body -->
-    <div class="slide-body">
+<?php echo $this->element('recruit/division/comment') ?>
 
-        <div class="container-fluid">
+<?php echo $this->element('recruit/division/reject_shalarth') ?>
 
-            <!-- Application Information -->
-            <div class="card shadow-sm border-0 mb-1">
-              
+<?php echo $this->element('recruit/division/return_shalarth') ?>
 
-                <div class="card-body">
-
-                    <div class="row g-1">
-                        <div class="col-md-9">
-                            <div class="form-control bg-light">
-                                संस्थेचे नाव &rarr; <b id="reject_sanstha_name"></b>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="form-control bg-light">
-                                अर्ज क्रमांक:- <b>MAHAEDU/NG2G/TRF/<span id='reject_year'></span>/<span id='reject_id'></span></b>
-                            </div>
-                        </div>
-                        <div class="col-md-9">
-                            <div class="form-control bg-light">
-                                कर्मचाऱ्यांचे नाव &rarr; <b id="reject_staff_name"></b>
-                            </div>
-                        </div>      
-
-                        <div class="col-md-3">
-                            <div class="form-control bg-light">
-                                अर्ज दिनांक:- <b id="reject_date"></b>
-                            </div>
-                        </div>
-                        
-                        
-
-                    </div>
-
-                </div>
-            </div>
-
-            <!-- Approval Section -->
-            <div class="card shadow-sm border-0">
-
-                <div class="card-header bg-danger text-white">
-                    <h6 class="mb-0">
-                        <i class="fas fa-check-circle me-2"></i>
-                        नामंजुरी प्रक्रिया
-                    </h6>
-                </div>
-
-                <div class="card-body">
-
-                    <form id="rejectForm" enctype="multipart/form-data">                       
-                        <!-- Remark -->
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">
-                                शेरा / Remark
-                            </label>
-
-                            <textarea class="form-control"
-                                      name="reject_remark"
-                                      id="reject_remark"
-                                      rows="5"
-                                      placeholder="कृपया शेरा नमूद करा..."
-                                      required></textarea>
-                        </div>
-
-                        <!-- Supporting File -->
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">
-                                सहाय्यक कागदपत्र अपलोड करा
-                            </label>
-
-                            <input type="file"
-                                   name="reject_doc"
-                                   id="reject_doc"
-                                   class="form-control"
-                                   name="supporting_document"
-                                   accept=".pdf">
-
-                            <small class="text-muted">
-                                Allowed: PDF Only
-                            </small>
-                        </div>
-
-                        <!-- Officer Details
-                        <div class="row">
-
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">
-                                    अधिकारी नाव
-                                </label>
-
-                                <input type="text"
-                                       class="form-control"
-                                       value="Deepak Patil"
-                                       readonly>
-                            </div>
-
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">
-                                    दिनांक
-                                </label>
-
-                                <input type="date"
-                                       class="form-control"
-                                       value="2026-05-16">
-                            </div>
-
-                        </div> -->
-                        <button type="submit" class="btn btn-danger btn-sm">
-                            <i class="fas fa-times-circle me-1"></i>
-                            नामंजूर करा
-                        </button>
-
-                    </form>
-
-                </div>
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- Footer -->
-    <div class="slide-footer text-end">
-
-        <button class="btn btn-secondary btn-sm rejectApplication-close-slider">
-            Close
-        </button>      
-
-    </div>
-
-</div>
-
-
-
-<?php echo $this->element('recruit/districtclerk/comment') ?>
 
 <script>
 $(document).ready(function(){
@@ -2996,131 +2857,12 @@ function loadonBoardingDetails(caseId, staffObject) {
          * Return Application
          * 
          */
-        
-        $(document).on('click', '.returnApplication-open-transfer', function () {
-            const caseId = $(this).data('id');    
-             
-
-           $(document).trigger('returnApplication:openSlider', [caseId]);
-        });
-
-        // Close slider
-        $(document).on('click', '.returnApplication-close-slider', function () {
-            $(document).trigger('returnApplication:closeSlider');
-        });
-
-        // Custom event handlers for Slider 2
-        var return_app_id = 0 ;
-        $(document).on('returnApplication:openSlider', function (e, caseId) {
-            return_app_id = caseId ;
-            loadReturnTransferDetails(caseId);
-            $('#returnApplicationSlider').addClass('open').attr('aria-hidden', 'false');
-        });
-
-        $(document).on('returnApplication:closeSlider', function () {
-            $('#returnApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
-        });
-
-         
-
-        
-
-        
-
-        submitReturnApplication =  function (){
-            const form = $('#returnApplicationForm')[0];
-            if (!form.checkValidity()) {
-                form.reportValidity();
-                return false;
-            }
-
-            const formData = new FormData(form);
-
-            formData.append('_csrfToken', $('meta[name="csrfToken"]').attr('content'));
-            formData.append('_Token', $('meta[name="csrfToken"]').attr('content'));
             
-            $.ajax({
-                url: '',
-                type: 'POST',
-                data: formData,
-                processData: false,
-                contentType: false,
-                cache: false,
-                
-                headers: {
-                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content'),
-                    '_Token': $('meta[name="csrfToken"]').attr('content') 
-                },
 
-                beforeSend: function () {
+        
 
-                    // Disable button
-                    $('#approvalForm button[type="submit"]')
-                        .prop('disabled', true)
-                        .html(`
-                            <span class="spinner-border spinner-border-sm me-1"></span>
-                            Processing...
-                        `);
-                },
+        
 
-                success: function (response) {
-
-                    console.log(response);
-
-                    if(response.success == false){
-                        alert(response.message)
-                    }else{
-                        alert('Application forwarded successfully.');
-                        $('#returnApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
-
-                    }                    
-                },
-
-                error: function (xhr) {
-
-                    console.log(xhr);
-
-                    let errorMessage = 'Something went wrong.';
-
-                    if (xhr.responseJSON?.message) {
-                        errorMessage = xhr.responseJSON.message;
-                    }
-
-                    alert(errorMessage);
-                },
-
-                complete: function () {
-
-                var ev=3;
-                }
-            });
-        }
-        loadReturnTransferDetails = function(caseId){
-            $("#returnHtmlForm").html('<div class="dots-loader"><img src="https://edustaff.maharashtra.gov.in/images/logo.png" alt="Maha Logo" class="me-2"> Loading</div>');
-            $.ajax({
-                url: '',
-                type: 'GET',
-                headers: {
-                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content') 
-                },
-                    success: function (response) {
-                        console.log("&&&&&&&&&&&&&&&&&&&&&&&&&#"+response.data.id);
-                    if(response.success){
-                        //if(response.data.id>0){
-                            ng2g = response.data;
-                            console.log("##################################################333333");
-                            console.log(response.html);
-                            $("#returnHtmlForm").html(response.html);
-                           
-                        //}                       
-                    }
-                    
-                },
-                error: function () {
-                    $("#returnHtmlForm").html('<option>Error loading data</option>');
-                }
-            });
-        }
 
 
         // ------------------------------
@@ -3356,28 +3098,6 @@ function loadonBoardingDetails(caseId, staffObject) {
 
 $(document).ready(function() {  
 
- $(document).on('click', '.rejectApplication-open-transfer', function () {
-          
-            const caseId = $(this).data('id');    
-            let staff = $(this).data('staffobject');
-           $(document).trigger('rejectApplication:openSlider', [caseId, staff]);
-        });
-
-        // Close slider
-        $(document).on('click', '.rejectApplication-close-slider', function () {
-            $(document).trigger('rejectApplication:closeSlider');
-        });
-
-        // Custom event handlers for Slider 2
-        $(document).on('rejectApplication:openSlider', function (e, caseId,staff) {
-            loadRejectTransferDetails(caseId,staff);
-            $('#rejectApplicationSlider').addClass('open').attr('aria-hidden', 'false');
-        });
-
-        $(document).on('rejectApplication:closeSlider', function () {
-            $('#rejectApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
-        });
-
 
 
 
@@ -3412,132 +3132,12 @@ $(document).ready(function() {
            
         }
 
-         loadRejectTransferDetails = function(caseId,staff){
-
-           
-           
-            
-
-            loadplDetails(staff.id,'reject');
-        }
 
 
-        loadplDetails = function(staffId,type){
-                $.ajax({
-                url: '<?= $this->Url->build(["controller" => "GeneralUtilities", "action" => "getStaffOnboardingDetails"]); ?>' + '?staff_id=' + encodeURIComponent(staffId),
-                type: 'GET',
-                dataType: 'json',
-                headers: {
-                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content')
-                },
-                success: function(response) {
-                    if (!response.success || !response.data) {
-                        return;
-                    }
-
-                    const d = response.data;
-                    console.log("Staff Onboarding Details:", d);
-                     let dbTimestamp = d.created_at;           
-                     let date = new Date(dbTimestamp);
-                     let formattedDate =
-                        String(date.getDate()).padStart(2, '0') + '/' +
-                        String(date.getMonth() + 1).padStart(2, '0') + '/' +
-                        date.getFullYear();
-
-                    if(type == 'reject'){  
-                        $("#reject_sanstha_name").html(d.ng2g.institution_name);
-                        $("#reject_staff_name").html(d.candidate_name);
-                        $("#reject_date").html(formattedDate);
-                        $("#reject_id").html(d.id);
-                        $("#reject_year").html(date.getFullYear());
-                    }else{
-                        $("#app_sanstha_name").html(d.ng2g.institution_name); 
-                        $("#app_staff_name").html(d.candidate_name); 
-                        $("#app_date").html(formattedDate); 
-                        $("#app_id").html(d.id); 
-                        $("#app_year").html(date.getFullYear());
-                    }
-       
-
-                }
-            });
-    }
 
 
-     $('#rejectForm').on('submit', function (e) {
 
-            e.preventDefault();
-            let formData = new FormData(this);
-            let rejectId = $("#reject_id").text().trim();
-            formData.append('reject_id', rejectId);
-            formData.append('action', 'reject');
-
-            formData.append('_csrfToken', $('meta[name="csrfToken"]').attr('content'));
-            $.ajax({
-                url: '<?= $this->Url->build(["controller" => "DistrictClerk", "action" => "staffOnboardReject"]); ?>',
-                type: 'POST',
-                data: formData,
-                processData: false,
-                contentType: false,
-                cache: false,
-                headers: {
-                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content') 
-                },
-
-                beforeSend: function () {
-
-                    // Disable button
-                    $('#rejectForm button[type="submit"]')
-                        .prop('disabled', true)
-                        .html(`
-                            <span class="spinner-border spinner-border-sm me-1"></span>
-                            Processing...
-                        `);
-                },
-
-                success: function (response) {
-
-                    console.log(response);
-
-                    if(response.success == false){
-                        alert(response.message)
-                    }else{
-                        alert('Application rejected successfully.');
-                        // Optional
-                        $('#rejectForm')[0].reset();
-                        let rejectId = $("#reject_id").text().trim();
-                        $('#emp_row_' + rejectId).remove();
-                        $('#rejectApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
-                        location.reload();
-                    }                    
-                },
-
-                error: function (xhr) {
-
-                    console.log(xhr);
-
-                    let errorMessage = 'Something went wrong.';
-
-                    if (xhr.responseJSON?.message) {
-                        errorMessage = xhr.responseJSON.message;
-                    }
-
-                    alert(errorMessage);
-                },
-
-                complete: function () {
-
-                    // Enable button again
-                    $('#rejectForm button[type="submit"]')
-                        .prop('disabled', false)
-                        .html(`
-                            <i class="fas fa-times-circle me-1"></i>
-                            नामंजूर करा
-                        `);
-                }
-            });
-
-        });
+    
 
           $('#approvalForm').on('submit', function (e) {
 
@@ -3828,4 +3428,868 @@ $(document).ready(function() {
     });
 });
 
+    </script>
+
+    <script>
+
+  $(document).on('click', '.returnApplication-open-transfer', function () {
+            const caseId = $(this).data('id');    
+             
+
+           $(document).trigger('returnApplication:openSlider', [caseId]);
+        });
+
+        // Close slider
+        $(document).on('click', '.returnApplication-close-slider', function () {
+            $(document).trigger('returnApplication:closeSlider');
+        });
+
+        // Custom event handlers for Slider 2
+        var return_app_id = 0 ;
+        $(document).on('returnApplication:openSlider', function (e, caseId) {
+            return_app_id = caseId ;
+            loadReturnTransferDetails(caseId);
+            $('#returnApplicationSlider').addClass('open').attr('aria-hidden', 'false');
+        });
+
+        $(document).on('returnApplication:closeSlider', function () {
+            $('#returnApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
+        });
+
+
+$(document).on('click', '.rejectApplication-open-transfer', function () {
+          
+            const caseId = $(this).data('id');    
+            let staff = $(this).data('staffobject');
+           $(document).trigger('rejectApplication:openSlider', [caseId, staff]);
+        });
+
+        // Close slider
+        $(document).on('click', '.rejectApplication-close-slider', function () {
+            $(document).trigger('rejectApplication:closeSlider');
+        });
+
+        // Custom event handlers for Slider 2
+        $(document).on('rejectApplication:openSlider', function (e, caseId,staff) {
+            loadRejectTransferDetails(caseId,staff);
+            $('#rejectApplicationSlider').addClass('open').attr('aria-hidden', 'false');
+        });
+
+        $(document).on('rejectApplication:closeSlider', function () {
+            $('#rejectApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
+        });
+
+
+
+             $(document).on('click', '.approvedApplication-open-transfer', function () {
+            
+            const caseId = $(this).data('id');    
+            let staff = $(this).data('staffobject');
+            $(document).trigger('approvedApplication:openSlider', [caseId, staff]);
+        });
+
+        // Close slider
+        $(document).on('click', '.approvedApplication-close-slider', function () {
+            $(document).trigger('approvedApplication:closeSlider');
+        });
+
+        // Custom event handlers for Slider 2
+        $(document).on('approvedApplication:openSlider', function (e, caseId,staff) {
+            loadApprovedTransferDetails(caseId,staff);
+            $('#approvedApplicationSlider').addClass('open').attr('aria-hidden', 'false');
+        });
+
+        $(document).on('approvedApplication:closeSlider', function () {
+            $('#approvedApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
+        });
+
+           loadApprovedTransferDetails = function(caseId,staff){                    
+           
+            loadSaDetails(staff.id,'approve');                        
+
+           
+        }
+
+          loadRejectTransferDetails = function(caseId,staff){
+
+                $("#rejectHtmlForm").html('<div class="dots-loader"><img src="https://edustaff.maharashtra.gov.in/images/logo.png" alt="Maha Logo" class="me-2"> Loading</div>');
+            $.ajax({
+                url: '<?php echo $this->Url->build(["controller" => "GeneralUtilities", "action" => "rejectApplicationForm"]); ?>/'+caseId,
+                type: 'GET',
+                headers: {
+                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content') 
+                },
+                    success: function (response) {
+                        
+                    if(response.success){
+                        //if(response.data.id>0){
+                            ng2g = response.data;
+                            console.log(response.html);
+                            $("#rejectHtmlForm").html(response.html);
+                           
+                        //}                       
+                    }
+                    
+                },
+                error: function () {
+                    $("#rejectHtmlForm").html('<option>Error loading data</option>');
+                }
+            });
+           
+            
+        }
+
+        loadReturnTransferDetails = function(caseId){
+
+            $("#returnHtmlForm").html('<div class="dots-loader"><img src="https://edustaff.maharashtra.gov.in/images/logo.png" alt="Maha Logo" class="me-2"> Loading</div>');
+            $.ajax({
+                url: '<?php echo $this->Url->build(["controller" => "GeneralUtilities", "action" => "returnApplicationForm"]); ?>/'+caseId,
+                type: 'GET',
+                headers: {
+                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content') 
+                },
+                    success: function (response) {
+                      if(response.success){
+                        //if(response.data.id>0){
+                            ng2g = response.data;
+                            $("#returnHtmlForm").html(response.html);
+                           
+                        //}                       
+                    }
+                    
+                },
+                error: function () {
+                    $("#returnHtmlForm").html('<option>Error loading data</option>');
+                }
+            });
+        }
+
+         loadSaDetails = function(staffId,type){
+                $.ajax({
+                url: '<?= $this->Url->build(["controller" => "GeneralUtilities", "action" => "getStaffOnboardingDetails"]); ?>' + '?staff_id=' + encodeURIComponent(staffId),
+                type: 'GET',
+                dataType: 'json',
+                headers: {
+                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content')
+                },
+                success: function(response) {
+                    if (!response.success || !response.data) {
+                        return;
+                    }
+
+                    const d = response.data;
+                    console.log("Staff Onboarding Details:", d);
+                     let dbTimestamp = d.created_at;           
+                     let date = new Date(dbTimestamp);
+                     let formattedDate =
+                        String(date.getDate()).padStart(2, '0') + '/' +
+                        String(date.getMonth() + 1).padStart(2, '0') + '/' +
+                        date.getFullYear();
+
+                    if(type == 'reject'){  
+                        $("#reject_sanstha_name").html(d.ng2g.institution_name);
+                        $("#reject_staff_name").html(d.candidate_name);
+                        $("#reject_date").html(formattedDate);
+                        $("#reject_id").html(d.id);
+                        $("#reject_year").html(date.getFullYear());
+                    }else if(type =='approve'){    
+                         $("#approved_sanstha_name").html(d.ng2g.institution_name); 
+                        $("#approved_staff_name").html(d.candidate_name); 
+                        $("#approved_date").html(formattedDate); 
+                        $("#approved_id").html(d.id); 
+                        $("#approved_year").html(date.getFullYear());
+                    }else{
+                        $("#app_sanstha_name").html(d.ng2g.institution_name); 
+                        $("#app_staff_name").html(d.candidate_name); 
+                        $("#app_date").html(formattedDate); 
+                        $("#app_id").html(d.id); 
+                        $("#app_year").html(date.getFullYear());
+                    }
+       
+
+                }
+            });
+            
+    }
+
+$(document).ready(function() {  
+                              
+$('#workOrderBtn').on('click', function (e) {
+
+            e.preventDefault();
+            const form = $(this).closest('form')[0];
+
+            if (!form) {
+                console.error('Form not found');
+                return;
+            }
+
+            let formData = new FormData(form);
+            let approvalId = $("#approved_id").text().trim();
+            $('#approve_form_id').val(approvalId);
+            $('#approve_form_remark').val( ($('#approved_remark').val() || '').trim());
+            formData = new FormData(form);
+            $.ajax({
+                url: '<?= $this->Url->build(["controller" => "Division", "action" => "staffOnboardGenrateFile"]); ?>',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                cache: false,
+                headers: {
+                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content') 
+                },
+
+                beforeSend: function () {
+
+                  $('#workOrderBtn')
+                        .prop('disabled', true)
+                        .html(`
+                            <span class="spinner-border spinner-border-sm me-1"></span>
+                            Processing...
+                        `);
+                },
+
+                success: function (response) {
+
+                    if(response.success == false){
+                        alert(response.message)
+                    }else{
+                      
+                        let pdfUrl = response && response.url ? response.url : '';
+                        let staffId = response && response.staffId ? response.staffId : '';
+                       
+                         pdfUrlToBase64(
+                                pdfUrl
+                            ).then(base64 => {
+                                $("#pdfData").val(base64);
+                                console.log(base64);
+                            }).catch(console.error);
+
+                       if (pdfUrl) {
+                            const $orderContainer = $('<div>', {
+                                class: 'mt-3 p-3 border rounded bg-light'
+                            });
+                            $orderContainer.append($('<div>', {
+                                class: 'fw-bold mb-2',
+                                text: 'Work Order PDF'
+                            }));
+                            $orderContainer.append($('<a>', {
+                                href: pdfUrl,
+                                target: '_blank',
+                                rel: 'noopener noreferrer',
+                                class: 'btn btn-sm btn-primary',
+                                id: 'ViewPDFBtn',
+                                text: 'View PDF'
+                            }).attr('download', `staff_order_${staffId}.pdf`));
+                            $orderContainer.append($('<button>', {
+                                type: 'button',
+                                class: 'btn btn-danger btn-sm signDocBtn ms-2',
+                                id: 'signDocBtn',
+                                text: 'Sign DSC'
+                            }).attr({
+                                'data-staff-id': staffId,
+                                'data-pdf-url': pdfUrl
+                            }));
+                            $('#workOrderFile').empty().append($orderContainer);
+                        }
+
+                        $('#workOrderBtn').hide();
+
+                        
+
+                       
+                    }                    
+                },
+
+                error: function (xhr) {
+
+                    
+                    console.log(xhr);
+
+                    $('#workOrderBtn')
+                        .prop('disabled', false)
+                        .show()
+                        .html(`
+                            <i class="fas fa-check-circle me-1"></i>
+                            वर्क ऑर्डर तयार करा
+                        `);
+
+                    let errorMessage = 'Something went wrong.';
+
+                    if (xhr.responseJSON?.message) {
+                        errorMessage = xhr.responseJSON.message;
+                    }
+
+                    alert(errorMessage);
+                },
+
+                complete: function () {}
+            });
+
+        });
+
+ window.prepareStaffOnboardingRejection = function (formData, button) {
+    button.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> PDF तयार करत आहे...');
+    $.ajax({
+        url: '<?= $this->Url->build(["controller" => "Division", "action" => "staffOnboardRejectPrepare"]); ?>',
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        headers: {
+            'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content'),
+            '_Token': $('meta[name="csrfToken"]').attr('content')
+        },
+        success: function (response) {
+            if (!response.success || !response.url || !response.application_id) {
+                alert(response.message || 'Unable to prepare the rejection PDF.');
+                return;
+            }
+            window.pendingStaffRejectFormData = formData;
+            formData.set('reject_application_id', response.application_id);
+            window.pendingStaffRejectPdfBase64 = '';
+            window.pendingStaffRejectSignedPdfData = '';
+            $('#staffRejectPdfFrame').attr('src', response.url);
+            $('#staffRejectSignStatus').text('Loading rejection PDF...');
+            $('#staffRejectSignBtn').prop('disabled', true);
+            $('#staffRejectFinalizeBtn').prop('disabled', true);
+            $('#staffRejectSignedDownload').addClass('d-none').attr('href', '#');
+            $('#rejectApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
+            bootstrap.Modal.getOrCreateInstance(
+                document.getElementById('staffRejectSignerModal')
+            ).show();
+
+            pdfUrlToBase64(response.url).then(function (pdfBase64) {
+                window.pendingStaffRejectPdfBase64 = pdfBase64;
+                $('#staffRejectSignStatus').text('Review the PDF, then sign it with your DSC.');
+                $('#staffRejectSignBtn').prop('disabled', false);
+            }).catch(function (error) {
+                console.error('Unable to load staff rejection PDF for signing:', error);
+                $('#staffRejectSignStatus').text('Unable to load the PDF for signing. Close this window and retry.');
+            });
+        },
+        error: function (xhr) {
+            const message = xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : 'Unable to prepare the rejection PDF.';
+            alert(message);
+        },
+        complete: function () {
+            button.prop('disabled', false).html('<i class="fas fa-times-circle me-1"></i> नामंजूर करा');
+        }
+    });
+};       
+
+
+window.prepareStaffOnboardingReturn = function (formData, button) {
+
+
+    button.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> PDF तयार करत आहे...');
+    $.ajax({
+        url: '<?= $this->Url->build(["controller" => "Division", "action" => "staffOnboardReturnPrepare"]); ?>',
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        headers: {
+            'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content'),
+            '_Token': $('meta[name="csrfToken"]').attr('content')
+        },
+        success: function (response) {
+            if (!response.success || !response.url || !response.application_id) {
+                alert(response.message || 'Unable to prepare the return PDF.');
+                return;
+            }
+            window.pendingStaffReturnFormData = formData;
+            formData.set('return_application_id', response.application_id);
+            window.pendingStaffReturnPdfBase64 = '';
+            window.pendingStaffReturnSignedPdfData = '';
+            $('#staffReturnPdfFrame').attr('src', response.url);
+            $('#staffReturnSignStatus').text('Loading rejection PDF...');
+            $('#staffReturnSignBtn').prop('disabled', true);
+            $('#staffReturnFinalizeBtn').prop('disabled', true);
+            $('#staffReturnSignedDownload').addClass('d-none').attr('href', '#');
+            $('#returnApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
+            bootstrap.Modal.getOrCreateInstance(
+                document.getElementById('staffReturnSignerModal')
+            ).show();
+
+            pdfUrlToBase64(response.url).then(function (pdfBase64) {
+                window.pendingStaffReturnPdfBase64 = pdfBase64;
+                $('#staffReturnSignStatus').text('Review the PDF, then sign it with your DSC.');
+                $('#staffReturnSignBtn').prop('disabled', false);
+            }).catch(function (error) {
+                console.error('Unable to load staff return PDF for signing:', error);
+                $('#staffReturnSignStatus').text('Unable to load the PDF for signing. Close this window and retry.');
+            });
+        },
+        error: function (xhr) {
+            const message = xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : 'Unable to prepare the rejection PDF.';
+            alert(message);
+        },
+        complete: function () {
+            button.prop('disabled', false).html('<i class="fas fa-times-circle me-1"></i> नामंजूर करा');
+        }
+    });
+};   
+
+
+        submitReturnApplication11 =  function (){
+            const form = $('#returnApplicationForm')[0];
+
+          
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return false;
+            }
+
+            const formData = new FormData(form);
+
+            formData.append('_csrfToken', $('meta[name="csrfToken"]').attr('content'));
+            formData.append('_Token', $('meta[name="csrfToken"]').attr('content'));
+            console.log(Object.fromEntries(formData));
+            
+           $.ajax({
+                url: '<?= $this->Url->build(["controller" => "GeneralUtilities", "action" => "returnApplicationSubmission"]); ?>',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                cache: false,
+                
+                headers: {
+                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content'),
+                    '_Token': $('meta[name="csrfToken"]').attr('content') 
+                },
+
+                beforeSend: function () {
+
+                    // Disable button
+                    $('#approvalForm button[type="submit"]')
+                        .prop('disabled', true)
+                        .html(`
+                            <span class="spinner-border spinner-border-sm me-1"></span>
+                            Processing...
+                        `);
+                },
+
+                success: function (response) {
+
+                    console.log(response);
+
+                    if(response.success == false){
+                        alert(response.message)
+                    }else{
+                        alert('Application forwarded successfully.');
+                        $('#returnApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
+                        location.reload();
+
+                    }                    
+                },
+
+                error: function (xhr) {
+
+                    console.log(xhr);
+
+                    let errorMessage = 'Something went wrong.';
+
+                    if (xhr.responseJSON?.message) {
+                        errorMessage = xhr.responseJSON.message;
+                    }
+
+                    alert(errorMessage);
+                },
+
+                complete: function () {
+
+                var ev=3;
+                }
+            });
+        }
+
+
+  submitReturnApplication =  function (){
+            const form = $('#returnApplicationForm')[0];
+
+          
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return false;
+            }
+
+            const formData = new FormData(form);
+
+            formData.append('_csrfToken', $('meta[name="csrfToken"]').attr('content'));
+            formData.append('_Token', $('meta[name="csrfToken"]').attr('content'));
+            
+            window.prepareStaffOnboardingReturn(formData, $('#returnApplicationForm button[type="submit"]'));
+        }
+        
+        
+  submitRejectApplication =  function (){
+            const form = $('#rejectApplicationForm')[0];
+
+          
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return false;
+            }
+
+            const formData = new FormData(form);
+
+            formData.append('_csrfToken', $('meta[name="csrfToken"]').attr('content'));
+            formData.append('_Token', $('meta[name="csrfToken"]').attr('content'));
+            console.log(Object.fromEntries(formData));
+            
+            window.prepareStaffOnboardingRejection(formData, $('#rejectApplicationForm button[type="submit"]'));
+        }
+
+
+async function pdfUrlToBase64(url) {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error("Unable to fetch PDF");
+    }
+
+    const blob = await response.blob();
+
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => {
+            resolve(reader.result.split(",")[1]);
+        };
+
+        reader.onerror = reject;
+
+        reader.readAsDataURL(blob);
+    });
+}
+
+
+  });
+        </script>
+
+        
+<script src="<?= h($this->Url->build('/js/dscapi-conf.js')) ?>?v=<?= (int)filemtime(WWW_ROOT . 'js' . DS . 'dscapi-conf.js') ?>"></script>
+<script src="<?= h($this->Url->build('/js/dsc-signer.js')) ?>?v=<?= (int)filemtime(WWW_ROOT . 'js' . DS . 'dsc-signer.js') ?>"></script>
+<!-- Local PDF.js Library -->
+<script src="<?= h($this->Url->build('/js/pdfjs/pdf.min.js')) ?>?v=<?= (int)filemtime(WWW_ROOT . 'js' . DS . 'pdfjs' . DS . 'pdf.min.js') ?>"></script>
+
+<script>
+    // Configure local PDF.js worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+        '<?= h($this->Url->build('/js/pdfjs/pdf.worker.min.js')) ?>';
+</script> 
+
+<div id="panel" style="display:none;"></div>
+<input type="hidden" id="signingReason" value="Staff onboarding work order approval">
+<input type="hidden" id="signingLocation" value="District Office">
+<input type="hidden" id="tsaURL" value="">
+<input type="hidden" id="timeServerURL" value="">
+<input type="hidden" id="stampingX" value="300">
+<input type="hidden" id="stampingY" value="50">
+<script>
+
+$(document).ready(function() {
+
+    window.activeStaffOnboardingDscFlow = 'approve';
+
+    var initConfig = {
+        "preSignCallback" : function() {
+            // do something 
+            // based on the return sign will be invoked
+            return true;
+        },
+        "postSignCallback" : function(alias, sign, key) {
+            //$('#signedPdfData').val('');
+            $('#lblEncryptedKey').val(key);
+            // Implement signed pdf upload and pdf Download here
+            var requestData = {
+                action : "DECRYPT",
+                en_sig : sign,
+                ek : key
+            };
+            console.log('Request Data for Decryption:', requestData);
+            $
+                    .ajax(
+                            {
+                                url : dscapibaseurl + "/pdfsignature",
+                                type : "post",
+                                dataType : "json",
+                                contentType : 'application/json',
+                                data : JSON.stringify(requestData),
+                                async : false
+                            })
+                    .done(
+                            function(data) {
+                                console.log('Decryption Response:', data);
+                                if (data.status_cd == 1) {
+                                    //get data.data -> decode base64 -> get json->check status == SUCCESS
+                                    //get data.data.sig -> add pdf header and append to link
+                                    var jsonData = JSON.parse(atob(data.data));
+                                    if (jsonData.status === "SUCCESS") {
+                                        var pdfData = jsonData.sig;
+                                        if (window.activeStaffOnboardingDscFlow === 'reject') {
+                                            window.pendingStaffRejectSignedPdfData = pdfData;
+                                            $('#staffRejectSignedDownload')
+                                                .attr('href', 'data:application/pdf;base64,' + pdfData)
+                                                .removeClass('d-none');
+                                            $('#staffRejectSignStatus').text('Signature applied. Submit the signed rejection to finalize.');
+                                            $('#staffRejectSignBtn').prop('disabled', true);
+                                            $('#staffRejectFinalizeBtn').prop('disabled', false);
+                                            return;
+                                        }
+                                         if (window.activeStaffOnboardingDscFlow === 'return') {
+                                            window.pendingStaffReturnSignedPdfData = pdfData;
+                                            $('#staffReturnSignedDownload')
+                                                .attr('href', 'data:application/pdf;base64,' + pdfData)
+                                                .removeClass('d-none');
+                                            $('#staffReturnSignStatus').text('Signature applied. Submit the signed return to finalize.');
+                                            $('#staffReturnSignBtn').prop('disabled', true);
+                                            $('#staffReturnFinalizeBtn').prop('disabled', false);
+                                            return;
+                                        }
+
+                                        //Set Class to download link
+                                        $('#downloadDiv').addClass('btn btn-info');
+                                        //get pdf data
+                                        var dlnk = document.getElementById('downloadDiv');
+                                        dlnk.href = 'data:application/pdf;base64,'+ pdfData;
+                                        $("#downloadDiv").text("Download Signed PDF File");
+                                        $('#approvedBtn').prop('disabled', false).removeClass('d-none');
+                                        $('#ViewPDFBtn').prop('disabled', true).addClass('d-none');
+                                        $('#signDocBtn').prop('disabled', true).addClass('d-none');
+           
+
+                                    } else {
+                                        alert(jsonData.message || "The PDF decryption service did not return SUCCESS.");
+                                    }
+
+                                } else {
+                                    var apiError = data.error || {};
+                                    var errorMessage = apiError.message || data.message
+                                        || "Decryption failed (status code: " + data.status_cd
+                                        + ", error code: " + (apiError.error_cd || "unknown") + ").";
+                                    alert(errorMessage);
+                                    return false;
+
+                                }
+                            }).fail(
+                            function(jqXHR, textStatus,
+                                    errorThrown) {
+                                alert(textStatus);
+                            });
+        },
+        signType : 'pdf',
+        mode : 'nostampingv2'
+    //"certificateSno" : 13705892,
+    };
+
+    dscSigner.configure(initConfig);
+
+    async function getDscKeywordPosition(base64Pdf) {
+  const keyword = window.activeStaffOnboardingDscFlow === 'reject'
+        ? 'STAFF_REJECTION_DSC_SIGNATURE_POSITION_2026'
+        : window.activeStaffOnboardingDscFlow === 'return'
+            ? 'STAFF_RETURN_DSC_SIGNATURE_POSITION_2026'
+            : 'STAFF_APPROVAL_DSC_SIGNATURE_POSITION_2026';
+
+        if (!window.pdfjsLib) {
+            throw new Error('PDF.js library is not loaded.');
+        }
+
+        // Handle both raw Base64 and PDF data URLs.
+        const cleanBase64 = base64Pdf.replace(
+            /^data:application\/pdf;base64,/i,
+            ''
+        ).replace(/\s/g, '');
+
+        const pdfData = Uint8Array.from(
+            atob(cleanBase64),
+            char => char.charCodeAt(0)
+        );
+
+        const pdf = await pdfjsLib.getDocument({ data: pdfData }).promise;
+
+        for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+            const page = await pdf.getPage(pageNo);
+            const textContent = await page.getTextContent();
+
+            // Combine text from all PDF.js items and retain item references.
+            let combinedText = '';
+            const characterItems = [];
+
+            for (const item of textContent.items) {
+                if (!item.str) {
+                    continue;
+                }
+
+                for (const char of item.str) {
+                    // Ignore whitespace between split marker fragments.
+                    if (/\s/.test(char)) {
+                        continue;
+                    }
+
+                    combinedText += char;
+                    characterItems.push(item);
+                }
+            }
+
+            const markerIndex = combinedText.indexOf(keyword);
+
+            if (markerIndex !== -1) {
+                // Get the PDF text item where the marker starts.
+                const markerItem = characterItems[markerIndex];
+
+                const x = markerItem.transform[4];
+                const y = markerItem.transform[5];
+
+                const position = {
+                    pageNo: pageNo,
+                    keywordX: x,
+                    keywordY: y,
+                    stampingX: Math.round(x) - 285,
+                    stampingY: Math.round(y - markerItem.height + 15)
+                };
+
+                console.log('DSC Keyword Position:', position);
+
+                return position;
+            }
+        }
+
+        throw new Error(
+            keyword + ' not found in PDF. Please check the PDF content.'
+        );
+    }
+
+
+     $(document).on('click', '#signDocBtn', async function (e) {
+        e.preventDefault();
+
+        window.activeStaffOnboardingDscFlow = 'approve';
+
+        var data = $("#pdfData").val();
+
+        console.log('PDF Data Length:', data ? data.length : 0);
+
+        if (typeof data === 'string' && data.trim() !== '') {
+            try {
+                const position = await getDscKeywordPosition(data);
+
+                console.log('HTML Marker PDF Location:', position);
+
+                dscSigner.sign(data, position);
+
+            } catch (error) {
+                console.error('PDF Marker Error:', error);
+                alert(error.message);
+            }
+        } else {
+            alert('PDF data is empty.');
+        }
+    });
+
+
+     $(document).on('click', '#staffRejectSignBtn', async function () {
+        if (!window.pendingStaffRejectPdfBase64) {
+            $('#staffRejectSignStatus').text(
+                'The rejection PDF is not ready to sign.'
+            );
+            return;
+        }
+
+        const signerPanel = document.getElementById('panel');
+
+        if (signerPanel && signerPanel.parentElement !== document.body) {
+            document.body.appendChild(signerPanel);
+        }
+
+        $('#panel').css({ position: 'fixed', zIndex: 20000 });
+
+        window.activeStaffOnboardingDscFlow = 'reject';
+        $('#signingReason').val('Staff onboarding rejection order');
+
+        $('#staffRejectSignBtn').prop('disabled', true);
+        $('#staffRejectSignStatus').text(
+            'Finding rejection signature position...'
+        );
+
+        try {
+            const position = await getDscKeywordPosition(window.pendingStaffRejectPdfBase64);
+
+            console.log('Rejection PDF Marker Position:', position);
+
+            $('#staffRejectSignStatus').text(
+                'Waiting for the DSC signer...'
+            );
+
+            dscSigner.sign(window.pendingStaffRejectPdfBase64, position);
+
+        } catch (error) {
+            console.error('Rejection PDF Marker Error:', error);
+
+            $('#staffRejectSignBtn').prop('disabled', false);
+
+            $('#staffRejectSignStatus').text(
+                error.message || 'Unable to find the rejection signature position.'
+            );
+        }
+    });
+
+
+
+      $(document).on('click', '#staffReturnSignBtn', async function () {
+        if (!window.pendingStaffReturnPdfBase64) {
+            $('#staffReturnSignStatus').text(
+                'The Return PDF is not ready to sign.'
+            );
+            return;
+        }
+
+        const signerPanel = document.getElementById('panel');
+
+        if (signerPanel && signerPanel.parentElement !== document.body) {
+            document.body.appendChild(signerPanel);
+        }
+
+        $('#panel').css({ position: 'fixed', zIndex: 20000 });
+
+        window.activeStaffOnboardingDscFlow = 'return';
+        $('#signingReason').val('Staff onboarding return order');
+
+        $('#staffReturnSignBtn').prop('disabled', true);
+        $('#staffReturnSignStatus').text(
+            'Finding return signature position...'
+        );
+
+        try {
+            const position = await getDscKeywordPosition(window.pendingStaffReturnPdfBase64);
+
+            console.log('return PDF Marker Position:', position);
+
+            $('#staffReturnSignStatus').text(
+                'Waiting for the DSC signer...'
+            );
+
+            dscSigner.sign(window.pendingStaffReturnPdfBase64, position);
+
+        } catch (error) {
+            console.error('return PDF Marker Error:', error);
+
+            $('#staffReturnSignBtn').prop('disabled', false);
+
+            $('#staffReturnSignStatus').text(
+                error.message || 'Unable to find the return signature position.'
+            );
+        }
+    });
+
+
+    });
     </script>
