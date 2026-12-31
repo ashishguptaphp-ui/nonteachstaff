@@ -65,6 +65,7 @@ class DistrictController extends AppController
             'staffOnboardApprove',
             'shalarthStaffList',
             'staffOnboardForward',
+            'staffOnboardMarkSubmitted',
             'staffSeniorityListDemo'
         ]);
 
@@ -5900,6 +5901,148 @@ $ng2g = $StaffOnboardingAppointmentsTable->find()
 
     }
 
+
+    public function staffOnboardMarkSubmitted()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->request->allowMethod(['post', 'ajax']);
+
+        $appId = (int)$this->request->getData('app_id');
+        if ($appId < 1) {
+            return $this->response
+                ->withStatus(400)
+                ->withType('application/json')
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'Invalid application ID'
+                ]));
+        }
+
+        $connection = ConnectionManager::get('default');
+        $connection->begin();
+
+        try {
+            $appointmentsTable = TableRegistry::getTableLocator()
+                ->get('StaffOnboardingAppointments');
+
+            $application = $appointmentsTable->find()
+                ->select([
+                    'id' => 'StaffOnboardingAppointments.id',
+                    'status' => 'StaffOnboardingAppointments.status',
+                ])
+                ->join([
+                    'PostAdvertisementVacancies' => [
+                        'table' => 'post_advertisement_vacancies',
+                        'type' => 'LEFT',
+                        'conditions' => [
+                            'CAST(PostAdvertisementVacancies.id AS VARCHAR) = StaffOnboardingAppointments.staff_id'
+                        ]
+                    ],
+                    'Schools' => [
+                        'table' => 'schools',
+                        'type' => 'LEFT',
+                        'conditions' => [
+                            'CAST(PostAdvertisementVacancies.school_udise_code AS BIGINT) = Schools.udise_code'
+                        ]
+                    ],
+                    'Clusters' => [
+                        'table' => 'clusters',
+                        'type' => 'LEFT',
+                        'conditions' => [
+                            'Clusters.code = Schools.cluster_code'
+                        ]
+                    ],
+                    'Blocks' => [
+                        'table' => 'blocks',
+                        'type' => 'LEFT',
+                        'conditions' => [
+                            'Blocks.code = CAST(Clusters.block_code AS INTEGER)'
+                        ]
+                    ],
+                    'District' => [
+                        'table' => 'districts',
+                        'type' => 'LEFT',
+                        'conditions' => [
+                            'District.code = CAST(Blocks.district_code AS INTEGER)'
+                        ]
+                    ]
+                ])
+                ->where([
+                    'StaffOnboardingAppointments.id' => $appId,
+                    'District.code' => (int)$this->dcode,
+                ])
+                ->first();
+
+            if (!$application) {
+                $connection->rollback();
+                return $this->response
+                    ->withStatus(404)
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Application not found for this district'
+                    ]));
+            }
+
+            if ($application->status !== 'Forwarded_dyd_deis') {
+                $connection->rollback();
+                return $this->response
+                    ->withStatus(409)
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Only applications submitted for EO can be changed to Submitted'
+                    ]));
+            }
+
+            $application->status = 'submitted';
+            if (!$appointmentsTable->save($application)) {
+                $connection->rollback();
+                return $this->response
+                    ->withStatus(422)
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Unable to update application status'
+                    ]));
+            }
+
+            if (!$this->addApplicationLog(
+                $appId,
+                'submitted',
+                (int)$this->user_id,
+                'Status changed from Forwarded_EO to submitted'
+            )) {
+                $connection->rollback();
+                return $this->response
+                    ->withStatus(500)
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Unable to record application status change'
+                    ]));
+            }
+
+            $connection->commit();
+            return $this->response
+                ->withType('application/json')
+                ->withStringBody(json_encode([
+                    'success' => true,
+                    'message' => 'Application status changed to Submitted'
+                ]));
+        } catch (\Throwable $e) {
+            $connection->rollback();
+            Log::error('Unable to change staff onboarding status: ' . $e->getMessage());
+
+            return $this->response
+                ->withStatus(500)
+                ->withType('application/json')
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'Unable to update application status'
+                ]));
+        }
+    }
 
     public function staffOnboardForward()
     {

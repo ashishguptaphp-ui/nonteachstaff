@@ -66,7 +66,8 @@ class DivisionController extends AppController
             'staffOnboardShalarthForward',
             'secondaryStaffList',
             'shalarthHigherStaffList',
-            'staffOnboardReturnPrepare'
+            'staffOnboardReturnPrepare',
+            'staffOnboardReturn',
         ]);
 
         $user = $this->request->getAttribute('identity');
@@ -1668,7 +1669,7 @@ $ng2g = $StaffOnboardingAppointmentsTable->find()
             
             //'pending'::staff_update_statuses_enum
             $staffData = [               
-                'status'            => 'Rejected', 
+                'status'            => 'Rejected_dyd', 
                 
             ];
             $insertData = [];
@@ -1813,7 +1814,7 @@ $ng2g = $StaffOnboardingAppointmentsTable->find()
             
           $this->addApplicationLog(
                                     $onboard->id,
-                                    'rejected',
+                                    'rejected_dyd',
                                     $userId,
                                     $data['reject_remark'] ?? null,
                                     $signedPdfRelativePath,
@@ -2164,7 +2165,7 @@ $ng2g = $StaffOnboardingAppointmentsTable->find()
                 </div>
                 <div>' . ($data['reject_text'] ?? '') . '</div>
                 <div>
-                    <p>उपरोक्त प्रस्तावामध्ये वरील त्रुटी आढळून आल्याने सदर प्रस्ताव परत पाठविण्यात येत आहे. सदर प्रस्तावातील त्रुटींची पूर्तता करून १५ दिवसांच्या आत फेरसादर करावा.</p>
+                    <p>सदर प्रस्तावाची तपासणी केली असता, प्रस्तावामध्ये त्रुटी आढळून आल्याने सदर प्रस्ताव नामंजूर करण्यात येत आहे.</p>
                 </div>
                 <div>
                     <div class="staff-rejection-dsc-signature-block" id="staff-rejection-dsc-signature-position">
@@ -4945,6 +4946,61 @@ private function generateAdvertisementRejectPdf($appId, $rejectReason): ?string
         ->all();
 
 
+        $approvedLogDocuments = [];
+        $rejectLogdydDocuments = [];
+        $returnLogdydDocuments = [];
+		$approvedLogdydDocuments = [];
+        $applicationIds = array_map(static function ($post): int {
+            return (int)$post->soa_id;
+        }, $ng2g->toArray());
+
+        if ($applicationIds !== []) {
+            $logsTable = $this->fetchTable('StaffOnboardApplicationLogs');
+           
+
+            $approvedLogsdyd = $logsTable->find()
+                ->select(['app_id', 'stage_doc', 'created_at'])
+                ->where([
+                    'app_id IN' => $applicationIds,
+                    'app_stage IN' => ['Approved_dyd'],
+                    'stage_doc IS NOT' => null,
+                ])
+                ->order(['created_at' => 'DESC'])
+                ->all();
+
+              foreach ($approvedLogsdyd as $approvedLogdyd) {
+                $approvedLogdydDocuments[(int)$approvedLogdyd->app_id] ??= $approvedLogdyd->stage_doc;
+            }  
+
+              $rejectLogsdyd = $logsTable->find()
+                ->select(['app_id', 'stage_doc', 'created_at'])
+                ->where([
+                    'app_id IN' => $applicationIds,
+                    'app_stage IN' => ['rejected_dyd'],
+                    'stage_doc IS NOT' => null,
+                ])
+                ->order(['created_at' => 'DESC'])
+                ->all();
+
+            foreach ($rejectLogsdyd as $rejectLogdyd) {
+                $rejectLogdydDocuments[(int)$rejectLogdyd->app_id] ??= $rejectLogdyd->stage_doc;
+             }
+             
+            $returnLogsdyd = $logsTable->find()
+                ->select(['app_id', 'stage_doc', 'created_at'])
+                ->where([
+                    'app_id IN' => $applicationIds,
+                    'app_stage IN' => ['returned_dyd'],
+                    'stage_doc IS NOT' => null,
+                ])
+                ->order(['created_at' => 'DESC'])
+                ->all();
+
+            foreach ($returnLogsdyd as $returnLogdyd) {
+                $returnLogdydDocuments[(int)$returnLogdyd->app_id] ??= $returnLogdyd->stage_doc;
+             } 
+        }
+
 
        //echo "<pre>"; print_r($ng2g);  exit;
                     
@@ -4955,6 +5011,9 @@ private function generateAdvertisementRejectPdf($appId, $rejectReason): ?string
         $this->set('mnp_nps', $mnp_nps);
         $this->set('districts', $districts);
         $this->set('regions', $regions);
+        $this->set('approvedLogdydDocuments', $approvedLogdydDocuments);
+        $this->set('rejectLogdydDocuments', $rejectLogdydDocuments);
+        $this->set('returnLogdydDocuments', $returnLogdydDocuments);
 
 
     }
@@ -5708,5 +5767,241 @@ $ng2g = $StaffOnboardingAppointmentsTable->find()
             </html>';
             //Forwarded_dyd_deis
     }
+
+
+    public function staffOnboardReturn()
+    {
+        $this->Authorization->skipAuthorization();
+        $this->request->allowMethod(['post', 'ajax']);
+        $data = $this->request->getData();
+         $staffId = filter_var($data['application_id'] ?? null, FILTER_VALIDATE_INT);
+         $applicationId = filter_var($data['return_application_id'] ?? null, FILTER_VALIDATE_INT);
+         $signedPdfData = $data['signed_pdf_data'] ?? null;
+         if (!$staffId || !$applicationId || !is_string($signedPdfData) || trim($signedPdfData) === '') {
+             return $this->response->withStatus(400)->withType('application/json')
+                 ->withStringBody(json_encode([
+                     'success' => false,
+                     'message' => 'Sign the return PDF before submitting.',
+                 ]));
+         }
+
+         $base64Pdf = preg_replace('/^data:application\/pdf;base64,/i', '', trim($signedPdfData));
+         $pdfBytes = base64_decode($base64Pdf, true);
+         if ($pdfBytes === false || strlen($pdfBytes) > 10 * 1024 * 1024 || substr($pdfBytes, 0, 5) !== '%PDF-') {
+             return $this->response->withStatus(400)->withType('application/json')
+                 ->withStringBody(json_encode([
+                     'success' => false,
+                     'message' => 'Signed PDF data is invalid or exceeds 10 MB.',
+                 ]));
+         }
+
+        $identity = $this->request->getAttribute('identity');
+        $userId = $identity ? $identity->getIdentifier() : null;            
+        $connection = ConnectionManager::get('default');
+        $connection->begin();
+        $fileName = null;            
+        try {
+           
+                    
+           
+            $StaffOnboardingAppointmentsTable = TableRegistry::getTableLocator()->get('StaffOnboardingAppointments');
+            
+            $onboard = $StaffOnboardingAppointmentsTable->find()
+                ->where(['id' => $applicationId, 'staff_id' => $staffId])
+                ->first();
+
+            if (!$onboard) {
+                return $this->response
+                            ->withStatus(404)
+                            ->withType('application/json')
+                            ->withStringBody(json_encode([
+                                'success' => false,
+                                'message' => 'Invalid Application'
+                            ]));
+            }
+        
+            
+            //'pending'::staff_update_statuses_enum
+            $staffData = [               
+                'status'            => 'Return_dyd', 
+                
+            ];
+            $insertData = [];
+            $config = Configure::read('ESDL');
+           
+            $bucketPath = $config['mode'].'/staff/onboarding/'.$onboard->id;
+
+            
+                
+
+            if (!empty($data['return_doc']) && $data['return_doc']->getError() === UPLOAD_ERR_OK) {
+
+                $file = $data['return_doc'];
+                
+                if ($file->getClientMediaType() !== 'application/pdf') {
+                    return $this->response
+                        ->withType('application/json')
+                        ->withStringBody(json_encode([
+                            'success' => false,
+                            'message' => 'Must be a PDF File'
+                        ]));
+                }
+
+                if ($file->getSize() > (2 * 1024 * 1024)) {
+                    return $this->response
+                        ->withType('application/json')
+                        ->withStringBody(json_encode([
+                            'success' => false,
+                            'message' => 'Exceeds 2MB limit File'
+                        ]));
+                }
+
+                if (!$file || $file->getError() !== UPLOAD_ERR_OK) {
+                    return $this->response
+                        ->withType('application/json')
+                        ->withStringBody(json_encode([
+                            'success' => false,
+                            'message' => 'Invalid File'
+                        ]));
+                    //$this->Flash->error('Invalid file');
+                }
+
+
+                // Get temp path safely
+                $tmpPath = $file->getStream()->getMetadata('uri');
+
+                // Extract extension (safe)
+                $extension = pathinfo($file->getClientFilename(), PATHINFO_EXTENSION);
+
+                // New filename
+                $newFileName = 'replied_file.' . $extension;
+
+                // Create NEW UploadedFile object
+                $renamedFile = new UploadedFile(
+                    $tmpPath,
+                    $file->getSize(),
+                    $file->getError(),
+                    $newFileName,
+                    $file->getClientMediaType()
+                );
+
+                $storage = new EsdlStorageService();
+                $fileName = $storage->upload($renamedFile, $bucketPath);
+
+                // $staffData['eo_clk_replied_file'] = $fileName;
+            } 
+    
+            $returnedDocumentFields = [
+                'ssc_doc_chk' => 'माध्यमिक (SSC)',
+                'hsc_doc_chk' => 'उच्च माध्यमिक (HSC)',
+                'graduate_doc_chk' => 'पदवी (Graduate Degree)',
+                'post_graduate_doc_chk' => 'पदव्युत्तर पदवी (Post Graduate Degree)',
+                'adv_approval_doc_chk' => 'जाहिरात मंजूरी पत्र',
+                'advertisement_doc_chk' => 'जाहिरात',
+                'signature_doc_chk' => 'उमेदवारांच्या स्वाक्षरीची यादी',
+                'marking_doc_chk' => 'उमेदवार गुणांकन',
+                'resolution_doc_chk' => 'संस्थेचा ठराव',
+                'order_doc_chk' => 'आदेश',
+                'court_roster_doc_chk' => 'रोस्टर (Roster)',
+                'no_post_vacant' => 'पद रिक्त नाही ',
+            ];
+
+            foreach ($returnedDocumentFields as $checkboxName => $fieldName) {
+                if (!empty($data[$checkboxName])) {
+                    $insertData[] = ['rtn_field_name' => $fieldName];
+                }
+            }
+
+        $insertDataText = implode(', ', array_column($insertData, 'rtn_field_name'));
+
+        $insertDataText2 = implode('<br> ', array_map(
+                function ($item, $index) {
+                    return ($index + 1) . '.' . $item['rtn_field_name'];
+                },
+                $insertData,
+                array_keys($insertData)
+            ));
+
+        if (!empty($insertDataText)) {
+            if (!empty($data['return_remark'])) {
+                $data['return_remark'] .= "\nDocuments returned: " . $insertDataText;
+            } else {
+                $data['return_remark'] = 'Documents returned: ' . $insertDataText;
+            }
+        }
+
+            $signedPdfDirectory = WWW_ROOT . 'uploads' . DS . 'staffonboarding' . DS . 'return' . DS;
+            if (!is_dir($signedPdfDirectory) && !mkdir($signedPdfDirectory, 0775, true) && !is_dir($signedPdfDirectory)) {
+                throw new \RuntimeException('Unable to save the signed return PDF.');
+            }
+            $signedPdfFileName = sprintf(
+                'staff_order_return_%d_signed_%s.pdf',
+                $onboard->id,
+                bin2hex(random_bytes(4))
+            );
+            $signedPdfRelativePath = 'uploads/staffonboarding/return/' . $signedPdfFileName;
+            $signedPdfAbsolutePath = $signedPdfDirectory . $signedPdfFileName;
+            if (file_put_contents($signedPdfAbsolutePath, $pdfBytes, LOCK_EX) !== strlen($pdfBytes)) {
+                throw new \RuntimeException('Unable to save the signed return PDF.');
+            }
+
+            $onboard = $StaffOnboardingAppointmentsTable->patchEntity($onboard, $staffData);
+
+            if ($onboard->hasErrors()) {
+                return $this->response
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Unable to upload file'
+                    ]));
+            }
+
+            if (!$StaffOnboardingAppointmentsTable->save($onboard)) {
+                return $this->response
+                    ->withType('application/json')
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Unable to return staff onboarding application'
+                    ]));
+            }
+
+            
+          $this->addApplicationLog(
+                                    $onboard->id,
+                                    'returned_dyd',
+                                    $userId,
+                                    $data['return_remark'] ?? null,
+                                    $signedPdfRelativePath,
+                                );
+
+            $connection->commit();
+
+            /* ===============================
+            * 4. JSON Response
+            * =============================== */
+            return $this->response
+                ->withType('application/json')
+                ->withStringBody(json_encode([
+                    'success' => true,
+                    'id' => $onboard->id,
+                    'message' => 'Onboarding application returned successfully'
+                ]));
+
+           
+
+        } catch (\Throwable $e) {
+            $connection->rollback();
+            error_log('staffOnboardReturn failed: ' . $e->getMessage());
+
+            return $this->response
+                ->withStatus(422)
+                ->withType('application/json')
+                ->withStringBody(json_encode([
+                    'status' => false,
+                    'error' => $e->getMessage()
+                ]));
+        }
+    }
+
 
 }
