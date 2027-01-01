@@ -1672,7 +1672,7 @@ class DistrictController extends AppController
             )
             ->where([
                 'PostAdvertisement.id' => $postAdvertisementId,
-                'PostAdvertisement.status IN' => ['pending', 'forward_superintendent'],
+                'PostAdvertisement.status IN' => ['forward_superintendent'],
                 'Sansthas.district_code' => (int)$this->dcode,
             ])
             ->first();
@@ -5901,7 +5901,7 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
 
         if (
             $action === 'correction'
-            && !in_array($postAdvertisement->status, ['pending', 'forward_superintendent'], true)
+            && !in_array($postAdvertisement->status, ['forward_superintendent'], true)
         ) {
             return $this->response
                 ->withType('application/json')

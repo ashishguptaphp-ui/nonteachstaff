@@ -264,6 +264,14 @@
                     <td><?= h($s->udise_code) ?></td>
                     <td><?= h($s->school_name) ?></td>
                     <td class="text-center">
+                       <button type="button" class="data-sync-btn d-none"
+                                data-udise="<?= h($s->udise_code) ?>"
+                                data-mode="sanction"
+                                data-id="sanction_<?= h($s->udise_code) ?>"
+                                onclick="startSync(this)">
+                            <i class="fa-solid fa-arrows-rotate"></i>
+                            <span>SyncNow</span>
+                        </button>
                         <!--button type="button" class="data-sync-btn"
                                 data-udise="<?= h($s->udise_code) ?>"
                                 data-mode="sanction"
@@ -546,7 +554,102 @@
           }
 
         
-          updateSanction = function(udiseID,element){
+          updateSanction = function(udiseID, element) {
+
+
+    let payload = {
+        school_code: udiseID,
+        ac_year: '2025-26',
+        prefix: 'HS'
+    };
+
+
+    $.ajax({
+        url: '<?= $this->Url->build(["controller" => "Sanstha", "action" => "createDummyData"]); ?>',
+        type: 'POST',
+        dataType: 'json',
+        data: payload,
+
+
+        headers: {
+            'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content')
+        },
+
+
+        beforeSend: function() {
+            $('#responseMessage').html(
+                '<span class="text-info">' +
+                '<div class="d-flex align-items-center">' +
+                '<div class="spinner-border spinner-border-sm me-2"></div>' +
+                '<span>Processing...</span>' +
+                '</div></span>'
+            );
+        },
+
+
+        success: function(response) {
+
+
+            if (!response.success) {
+                element.innerHTML =
+                    '<i class="fa-solid fa-circle-xmark text-danger"></i>' +
+                    '<span class="text-danger">' + response.message + '</span>';
+                return;
+            }
+
+
+            const vacancyCount = Number(
+                response.data?.created_post_count || 0
+            );
+
+
+            element.innerHTML =
+                '<i class="fa-solid fa-check-circle text-success"></i>' +
+                '<span class="text-success">Successful (' +
+                vacancyCount + ' posts created).</span>';
+
+
+            $('#responseMessage').html(
+                '<span class="text-success">' +
+                response.message +
+                '</span>'
+            );
+        },
+
+
+        error: function(xhr) {
+
+
+            if (xhr.status === 401) {
+                window.location.href = '/recruit/login';
+                return;
+            }
+
+
+            let msg = 'Unexpected error';
+
+
+            try {
+                const json = JSON.parse(xhr.responseText);
+                msg = json.message || json.title || xhr.statusText;
+            } catch(e) {
+                msg = xhr.statusText;
+            }
+
+
+            element.innerHTML =
+                '<i class="fa-solid fa-circle-exclamation text-warning"></i>' +
+                '<span class="text-warning">Error!</span>';
+
+
+            $('#responseMessage').html(
+                '<span class="text-danger">Error: ' + msg + '</span>'
+            );
+        }
+    });
+};
+
+          updateSanction123 = function(udiseID,element){
               let payload = {};
               
               payload['school_id'] = udiseID;//'02111100002';

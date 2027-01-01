@@ -61,6 +61,7 @@ class SansthaController extends AppController
             'postSummary',
             'unifiedDataIntegrationSync',
             'saveShalarthStaffOnboarding',
+            'createDummyData',
         ]);
 
         $user = $this->request->getAttribute('identity');
@@ -7056,6 +7057,334 @@ public function checkInstitutionCodeType()
     die;
 }
 
+
+public function createDummyData(): Response
+{
+    $this->Authorization->skipAuthorization();
+    $this->request->allowMethod(['post']);
+
+
+    // 1. Validate request inputs
+    $schoolCodeInput = $this->request->getData('school_code');
+    $schoolCode = is_scalar($schoolCodeInput)
+        ? trim((string)$schoolCodeInput)
+        : '';
+
+
+    $academicYearInput = $this->request->getData('ac_year');
+    $academicYear = is_scalar($academicYearInput)
+        ? trim((string)$academicYearInput)
+        : '';
+
+
+    $prefixInput = $this->request->getData('prefix');
+    $prefix = is_scalar($prefixInput)
+        ? trim((string)$prefixInput)
+        : 'S';
+
+
+    if ($schoolCode === '' || !ctype_digit($schoolCode)) {
+        return $this->advertisementJsonResponse([
+            'success' => false,
+            'message' => 'A valid school code is required.'
+        ], 400);
+    }
+
+
+    if ($academicYear !== '2025-26') {
+        return $this->advertisementJsonResponse([
+            'success' => false,
+            'message' => 'Vacant posts can currently be created for academic year 2025-26 only.'
+        ], 400);
+    }
+
+
+    if (!in_array($prefix, ['S', 'HS'], true)) {
+        return $this->advertisementJsonResponse([
+            'success' => false,
+            'message' => 'A valid school level is required.'
+        ], 400);
+    }
+
+
+    // 2. Validate school
+    $school = $this->fetchTable('Schools')->find()
+        ->select(['udise_code', 'school_name', 'highest_class'])
+        ->where([
+            'udise_code' => $schoolCode,
+            'sanstha_code' => $this->username,
+        ])
+        ->first();
+
+
+    if (!$school) {
+        return $this->advertisementJsonResponse([
+            'success' => false,
+            'message' => 'The selected school does not belong to this Sanstha.'
+        ], 404);
+    }
+
+
+    if ($prefix === 'HS' && (int)($school->highest_class ?? 0) !== 12) {
+        return $this->advertisementJsonResponse([
+            'success' => false,
+            'message' => 'Higher-secondary vacant posts can only be created for higher-secondary schools.'
+        ], 400);
+    }
+
+
+    // 3. Get sanctioned and working post strength
+    $postStrength = $this->getSchoolPostStrength(
+        (string)$school->udise_code,
+        $academicYear,
+        $prefix
+    );
+
+
+    // 4. Get DDO code
+    $workingPostDetailsTable = $this->fetchTable('NonteachingWorkingPostDetails');
+
+
+    $workingPostDdo = $workingPostDetailsTable->find()
+        ->select(['ddo_code'])
+        ->where([
+            'school_udise_id' => (string)$school->udise_code,
+            'prefix' => $prefix,
+            'ddo_code IS NOT' => null,
+        ])
+        ->orderBy(['ddo_code' => 'ASC'])
+        ->first();
+
+
+    $ddoCode = trim((string)($workingPostDdo->ddo_code ?? ''));
+
+
+    if ($ddoCode === '') {
+        $ddoMasterTable = TableRegistry::getTableLocator()->get('DdoMaster', [
+            'table' => 'ddo_master',
+            'className' => \Cake\ORM\Table::class,
+        ]);
+
+
+        $ddo = $ddoMasterTable->find()
+            ->select(['ddo_code'])
+            ->where([
+                'school_udise_code' => (string)$school->udise_code
+            ])
+            ->first();
+
+
+        $ddoCode = trim((string)($ddo->ddo_code ?? ''));
+    }
+
+
+    // 5. Vacant master table
+    $vacantMasterTable = $this->fetchTable('DdoVacantMaster');
+    $connection = $vacantMasterTable->getConnection();
+
+
+    try {
+
+
+        $createdCount = $connection->transactional(function () use (
+            $postStrength,
+            $vacantMasterTable,
+            $school,
+            $ddoCode,
+            $prefix
+        ): int {
+
+
+            $createdCount = 0;
+
+
+            // -----------------------------------------
+            // A. Create vacancies from actual post strength
+            // -----------------------------------------
+
+
+            foreach ($postStrength as $post) {
+
+
+                $sanctionedCount = (int)($post['sanctioned_posts'] ?? 0);
+                $workingCount = (int)($post['working_posts'] ?? 0);
+
+
+                $vacantCount = max(0, $sanctionedCount - $workingCount);
+
+
+                $sanctionedPostId = filter_var(
+                    $post['post_id'] ?? null,
+                    FILTER_VALIDATE_INT
+                );
+
+
+                if ($sanctionedPostId === false || $sanctionedPostId < 1) {
+                    throw new \UnexpectedValueException(
+                        'A synchronized post has an invalid post ID.'
+                    );
+                }
+
+
+                $existingPostCount = $vacantMasterTable->find()
+                    ->where([
+                        'school_udise_code' => (string)$school->udise_code,
+                        'prefix' => $prefix,
+                        'OR' => [
+                            'sanch_post_id' => $sanctionedPostId,
+                            'post_id' => $sanctionedPostId,
+                        ],
+                    ])
+                    ->count();
+
+
+                $postsToCreate = max(0, $vacantCount - $existingPostCount);
+
+
+                for ($index = 0; $index < $postsToCreate; $index++) {
+
+
+                    do {
+                        $generatedPostId = random_int(
+                            100000000000,
+                            999999999999
+                        );
+
+
+                        $postIdExists = $vacantMasterTable->find()
+                            ->select(['id'])
+                            ->where(['post_id' => $generatedPostId])
+                            ->first();
+
+
+                    } while ($postIdExists);
+
+
+                    $vacancy = $vacantMasterTable->newEntity([
+                        'school_udise_code' => (string)$school->udise_code,
+                        'post_id' => $generatedPostId,
+                        'sanch_post_id' => $sanctionedPostId,
+                        'post_name' => trim((string)($post['post_name'] ?? '')),
+                        'ddo_code' => $ddoCode !== '' ? $ddoCode : null,
+                        'pay_scale' => $post['salary'] ?? null,
+                        'prefix' => $prefix,
+                    ]);
+
+
+                    $vacantMasterTable->saveOrFail(
+                        $vacancy,
+                        ['checkRules' => false]
+                    );
+
+
+                    $createdCount++;
+                }
+            }
+
+
+            // -----------------------------------------
+            // B. Create additional dummy vacant posts
+            // -----------------------------------------
+
+
+            $dummyPosts = [
+                'Junior Clerk',
+                'Lab Assistant',
+                'Librarian (Full Time)',
+            ];
+
+
+            foreach ($dummyPosts as $postName) {
+
+
+                // Check duplicate dummy post
+                $existingDummyPost = $vacantMasterTable->find()
+                    ->where([
+                        'school_udise_code' => (string)$school->udise_code,
+                        'prefix' => $prefix,
+                        'post_name' => $postName,
+                    ])
+                    ->first();
+
+
+                if ($existingDummyPost) {
+                    continue;
+                }
+
+
+                // Generate unique post ID
+                do {
+                    $generatedPostId = random_int(
+                        100000000000,
+                        999999999999
+                    );
+
+
+                    $postIdExists = $vacantMasterTable->find()
+                        ->select(['id'])
+                        ->where([
+                            'post_id' => $generatedPostId
+                        ])
+                        ->first();
+
+
+                } while ($postIdExists);
+
+
+                $vacancy = $vacantMasterTable->newEntity([
+                    'school_udise_code' => (string)$school->udise_code,
+                    'post_id' => $generatedPostId,
+                    'sanch_post_id' => null,
+                    'post_name' => $postName,
+                    'ddo_code' => $ddoCode !== '' ? $ddoCode : null,
+                    'pay_scale' => null,
+                    'prefix' => $prefix,
+                ]);
+
+
+                $vacantMasterTable->saveOrFail(
+                    $vacancy,
+                    ['checkRules' => false]
+                );
+
+
+                $createdCount++;
+            }
+
+
+            return $createdCount;
+        });
+
+
+    } catch (\Throwable $exception) {
+
+
+        $this->log(
+            'Failed to create automated non-teaching vacant posts: '
+            . $exception->getMessage(),
+            'error'
+        );
+
+
+        return $this->advertisementJsonResponse([
+            'success' => false,
+            'message' => 'Unable to create vacant posts. Please check the application logs.'
+        ], 500);
+    }
+
+
+    // 6. Success response
+    return $this->advertisementJsonResponse([
+        'success' => true,
+        'message' => 'Vacant posts were calculated and missing dummy posts were created.',
+        'data' => [
+            'school_code' => (string)$school->udise_code,
+            'ac_year' => $academicYear,
+            'prefix' => $prefix,
+            'created_post_count' => $createdCount,
+        ],
+    ]);
+}
 
 
 

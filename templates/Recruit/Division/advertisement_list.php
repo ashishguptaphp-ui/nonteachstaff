@@ -740,6 +740,9 @@
 }
 
 
+#advertReturnSignerModal {z-index: 10010 !important;}
+
+
 </style>
 
     <style>
@@ -804,6 +807,15 @@
                         ? $rejectLogDocument
                         : $this->Url->build('/' . ltrim($rejectLogDocument, '/'));
                 }
+
+                $returnLogDocument = $returnLogDocuments[$request->id] ?? null;
+                $returnLogUrl = null;
+                if (!empty($returnLogDocument)) {
+                    $returnLogUrl = preg_match('/^https?:\/\//i', $returnLogDocument)
+                        ? $returnLogDocument
+                        : $this->Url->build('/' . ltrim($returnLogDocument, '/'));
+                }
+                
                 ?>
                 <tr>
                     <td> <?= h($idx) ?>.</td>
@@ -834,6 +846,9 @@
                             echo "<a href='#' style='text-decoration:none;color:red;' class='rejectBtn'  data-post-id='".$request->id."' >
                                     <i class='fa-solid fa-arrow-trend-down'></i>  नामंजूर करा
                                 </a><br/>";
+                            echo "<a href='#' style='text-decoration:none;color:#c98813;' class='returnApplication-open-transfer' data-staffObject='". json_encode($request, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ."' data-id='".$request->id."' data-seq='".$idx."'>
+                                    <i class='fa-solid fa-arrow-trend-down'></i>  त्रुटी पुरतेनासाठी परत पाठवा (दुरुस्तीसाठी)
+                                </a>";
                             }
 
                            if($approvedLogUrl!=null){
@@ -845,6 +860,12 @@
                               echo "<a href='" . h($rejectLogUrl ?? '#') . "' style='text-decoration:none;' class='approved-order-pdf' data-pdf-title='नकार आदेश'>
                                 <i class='fa-solid fa-reorder'></i>  नकार आदेश
                             </a><br/>";
+                           }
+
+                           if($returnLogUrl!=null){
+                                echo "<a href='" . h($returnLogUrl) . "' style='text-decoration:none;' class='approved-order-pdf' data-pdf-title='दुरुस्तीसाठी परत आदेश'>
+                                    <i class='fa-solid fa-reorder'></i>  दुरुस्तीसाठी परत आदेश
+                                </a><br/>";
                            }
                         ?>                    
                          
@@ -1312,7 +1333,7 @@
 
 </div>
 
-
+<?= $this->element('recruit/district/return_model_advertisement') ?>
 
 <!-- Reject Reason Modal -->
 <div class="modal fade"
@@ -2822,36 +2843,7 @@ $(document).ready(function(){
 
         /**
          * Return Application
-         * 
          */
-        
-        $(document).on('click', '.returnApplication-open-transfer', function () {
-            const caseId = $(this).data('id');    
-             
-
-           $(document).trigger('returnApplication:openSlider', [caseId]);
-        });
-
-        // Close slider
-        $(document).on('click', '.returnApplication-close-slider', function () {
-            $(document).trigger('returnApplication:closeSlider');
-        });
-
-        // Custom event handlers for Slider 2
-        var return_app_id = 0 ;
-        $(document).on('returnApplication:openSlider', function (e, caseId) {
-            return_app_id = caseId ;
-            loadReturnTransferDetails(caseId);
-            $('#returnApplicationSlider').addClass('open').attr('aria-hidden', 'false');
-        });
-
-        $(document).on('returnApplication:closeSlider', function () {
-            $('#returnApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
-        });
-
-         
-
-        
 
         
 
@@ -3634,6 +3626,16 @@ var initConfig = {
                                     var jsonData = JSON.parse(atob(data.data));
                                     if (jsonData.status === "SUCCESS") {
                                         var pdfData = jsonData.sig;
+                                        if (window.activeAdvertisementDscFlow === 'return') {
+                                            window.pendingReturnSignedPdfData = pdfData;
+                                            $('#advertReturnSignedDownload')
+                                                .attr('href', 'data:application/pdf;base64,' + pdfData)
+                                                .removeClass('d-none');
+                                            $('#advertReturnSignStatus').text('Signature applied. Submit the signed return to finalize.');
+                                            $('#advertReturnSignBtn').prop('disabled', true);
+                                            $('#advertReturnFinalizeBtn').prop('disabled', false);
+                                            return;
+                                        }
                                         if (window.activeAdvertisementDscFlow === 'reject') {
                                             window.pendingRejectSignedPdfData = pdfData;
                                             $('#advertisementRejectSignedDownload')
@@ -3657,7 +3659,10 @@ var initConfig = {
 
                                     } else {
                                         const message = jsonData.message || "The PDF decryption service did not return SUCCESS.";
-                                        if (window.activeAdvertisementDscFlow === 'reject') {
+                                        if (window.activeAdvertisementDscFlow === 'return') {
+                                            $('#advertReturnSignStatus').text(message);
+                                            $('#advertReturnSignBtn').prop('disabled', false);
+                                        } else if (window.activeAdvertisementDscFlow === 'reject') {
                                             $('#advertisementRejectSignStatus').text(message);
                                             $('#advertisementRejectSignBtn').prop('disabled', false);
                                         } else {
@@ -3670,7 +3675,10 @@ var initConfig = {
                                     var errorMessage = apiError.message || data.message
                                         || "Decryption failed (status code: " + data.status_cd
                                         + ", error code: " + (apiError.error_cd || "unknown") + ").";
-                                    if (window.activeAdvertisementDscFlow === 'reject') {
+                                    if (window.activeAdvertisementDscFlow === 'return') {
+                                        $('#advertReturnSignStatus').text(errorMessage);
+                                        $('#advertReturnSignBtn').prop('disabled', false);
+                                    } else if (window.activeAdvertisementDscFlow === 'reject') {
                                         $('#advertisementRejectSignStatus').text(errorMessage);
                                         $('#advertisementRejectSignBtn').prop('disabled', false);
                                     } else {
@@ -3682,7 +3690,10 @@ var initConfig = {
                             }).fail(
                             function(jqXHR, textStatus,
                                     errorThrown) {
-                                if (window.activeAdvertisementDscFlow === 'reject') {
+                                if (window.activeAdvertisementDscFlow === 'return') {
+                                    $('#advertReturnSignStatus').text('DSC decryption failed: ' + textStatus);
+                                    $('#advertReturnSignBtn').prop('disabled', false);
+                                } else if (window.activeAdvertisementDscFlow === 'reject') {
                                     $('#advertisementRejectSignStatus').text('DSC decryption failed: ' + textStatus);
                                     $('#advertisementRejectSignBtn').prop('disabled', false);
                                 } else {
@@ -3700,7 +3711,9 @@ var initConfig = {
     async function getDscKeywordPosition(base64Pdf) {
         const keyword = window.activeAdvertisementDscFlow === 'reject'
             ? 'DSC_REJECT_POSITION_2026'
-            : 'DSC_SIGNATURE_POSITION_2026';
+            : window.activeAdvertisementDscFlow === 'return'
+                ? 'DSC_RETURN_POSITION_2027'
+                : 'DSC_SIGNATURE_POSITION_2026';
 
         if (!window.pdfjsLib) {
             throw new Error('PDF.js library is not loaded.');
@@ -3955,8 +3968,107 @@ $('#approvalForm').on('submit', function (e) {
 
    });
 
+
+
+
+    $(document).on('click', '#advertReturnSignBtn', async function () {
+        if (!window.pendingReturnPdfBase64) {
+            $('#advertReturnSignStatus').text('The correction return PDF is not ready to sign.');
+            return;
+        }
+
+        const signerPanel = document.getElementById('panel');
+        if (signerPanel && signerPanel.parentElement !== document.body) {
+            document.body.appendChild(signerPanel);
+        }
+        $('#panel').css({ position: 'fixed', zIndex: 20000 });
+
+        window.activeAdvertisementDscFlow = 'return';
+        $('#signingReason').val('Advertisement correction return');
+        $('#advertReturnSignBtn').prop('disabled', true);
+        $('#advertReturnSignStatus').text('Finding correction signature position...');
+
+        try {
+            const position = await getDscKeywordPosition(window.pendingReturnPdfBase64);
+            $('#advertReturnSignStatus').text('Waiting for the DSC signer...');
+            dscSigner.sign(window.pendingReturnPdfBase64, position);
+        } catch (error) {
+            console.error('Correction PDF marker error:', error);
+            $('#advertReturnSignBtn').prop('disabled', false);
+            $('#advertReturnSignStatus').text(
+                error.message || 'Unable to find the correction signature position.'
+            );
+        }
+    });
+
+
+     $(document).on('click', '#advertReturnFinalizeBtn', function () {
+        const signedPdfData = window.pendingReturnSignedPdfData;
+        if (!signedPdfData || !window.pendingReturnPostId || !window.pendingReturnReason) {
+            $('#advertReturnSignStatus').text('Sign the correction PDF before submitting.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('post_id', window.pendingReturnPostId);
+        formData.append('action', 'correction');
+        formData.append('remark', window.pendingReturnReason);
+        formData.append('signed_pdf_data', signedPdfData);
+
+        const button = $('#advertReturnFinalizeBtn');
+        button.prop('disabled', true).text('Submitting...');
+        $('#advertReturnSignStatus').text('Saving signed correction return...');
+
+        $.ajax({
+            url: '<?= $this->Url->build(['prefix' => 'Recruit', 'controller' => 'Division', 'action' => 'advertisementPostApprovelDYD']); ?>',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: {'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content')},
+            success: function (response) {
+                if (!response.success) {
+                    $('#advertReturnSignStatus').text(
+                        response.message || 'Unable to save the signed correction return.'
+                    );
+                    button.prop('disabled', false).text('Submit Signed Return');
+                    return;
+                }
+
+                bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById('advertReturnSignerModal')
+                ).hide();
+                location.reload();
+            },
+            error: function (xhr) {
+                const message = xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : 'Unable to save the signed correction return.';
+                $('#advertReturnSignStatus').text(message);
+                button.prop('disabled', false).text('Submit Signed Return');
+            }
+        });
+    });
+
+    $('#advertReturnSignerModal').on('hidden.bs.modal', function () {
+        $('#advertReturnPdfFrame').attr('src', 'about:blank');
+        window.pendingReturnPostId = null;
+        window.pendingReturnReason = '';
+        window.pendingReturnPdfBase64 = '';
+        window.pendingReturnSignedPdfData = '';
+        window.activeAdvertisementDscFlow = 'approve';
+        $('#advertReturnSignBtn').prop('disabled', true);
+        $('#advertReturnFinalizeBtn').prop('disabled', true).text('Submit Signed Return');
+        $('#advertReturnSignedDownload').addClass('d-none').attr('href', '#');
+        $('#stampingX').val('200');
+        $('#stampingY').val('50');
+    });
+
+
     });
 
 
 
 </script>
+
+<?php echo $this->element('recruit/division/script_file_division_return') ?>
