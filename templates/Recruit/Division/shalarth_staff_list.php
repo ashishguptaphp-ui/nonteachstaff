@@ -125,7 +125,7 @@
                             echo "<a href='#' style='text-decoration:none;' class='startApplicationHistory-open-view' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)."' data-mode='1'  data-id='".$post->id."'>
                                 <i class='fa-solid fa-comments'></i>  टिप्पणी
                             </a><br/>";
-                           if($post->status === 'Forwarded_dyd_deis') {
+                           if($post->status === 'Forwarded_dyd_deis' || $post->status === 'Forwarded_dyd_dei') {
 
                             echo "<a href='#' style='text-decoration:none;color:green;'  class='approvedApplication-open-transfer' data-staffObject='". json_encode($post, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)."' data-mode='1'  data-id='".$post->id."'>
                                 <i class='fa-solid fa-arrow-trend-up'></i>   मंजूर करा

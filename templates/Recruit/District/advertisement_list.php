@@ -817,6 +817,7 @@
             <thead class="table-light">
             <tr>
                 <th>अनु. क्र.</th>
+                <th style="width: 20%;">Sansthas/Code</th>
                 <th>अर्ज दिनांक</th> 
                  <th>निवडलेली पदे</th> 
                 <th>अर्जाची स्थिती</th>
@@ -855,6 +856,9 @@
                 ?>
                 <tr>
                     <td> <?= h($idx) ?>.</td>
+                     <td><?= h($request->institution_name) ?>
+                        <br> <?= h($request->institution_code) ?>
+                    </td>
                     <td>
                         <?= h($request->created_at->format('d/m/Y')) ?>
                     </td>
@@ -869,13 +873,16 @@
 
                            echo "<a href='#' style='text-decoration:none;'  class='startApplication-open-view me-2' data-mode='2' app-step='1'  data-staffObject='". json_encode($request, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ."' data-id='".$request->id."'> <i class='fa-solid fa-address-card'></i> अर्ज पहा</a><br>";
                            echo "<a href='#' style='text-decoration:none;'  class='startApplicationHistory-open-view me-2' data-mode='2' app-step='1'  data-staffObject='". json_encode($request, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ."' data-id='".$request->id."'> <i class='fa-solid fa-history'></i> टिप्पणी</a><br>";
-                            if($request->status === 'forward_superintendent') { 
+                            if($request->status === 'forward_superintendent' || $request->status === 'pending') { 
                             echo "<a href='#' style='text-decoration:none;color:green;' class='approvedApplication-open-transfer' data-staffObject='". json_encode($request, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)."' data-id='".$request->id."' >
                                     <i class='fa-solid fa-arrow-trend-up'></i>  मंजूर करा
                                 </a><br/>";
                             echo "<a href='#' style='text-decoration:none;color:red;' class='rejectBtn'  data-post-id='".$request->id."' >
                                     <i class='fa-solid fa-arrow-trend-down'></i>  नामंजूर करा
                                 </a><br/>";
+                            echo "<a href='#' style='text-decoration:none;color:#c98813;' class='returnApplication-open-transfer' data-staffObject='". json_encode($request, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ."' data-id='".$request->id."' data-seq='".$idx."'>
+                                    <i class='fa-solid fa-arrow-trend-down'></i>  त्रुटी पुरतेनासाठी परत पाठवा (दुरुस्तीसाठी)
+                                </a>";    
                             }
                            if($approvedLogUrl!=null){
                                echo "<a href='" . h($approvedLogUrl) . "' style='text-decoration:none;' class='approved-order-pdf' data-pdf-title='आदेश'>
@@ -1569,36 +1576,11 @@
 </div>
 
 
-<!-- Return Application Slide Panel -->
-<div id="returnApplicationSlider" class="slide-panel" aria-hidden="true" style="border:3px solid #537895;">
-    <!-- Header -->
-    <div class="slide-header d-flex justify-content-between align-items-center">
-        <div style="width:100%;">
-            <h5 class="mb-0"><i class="fas fa-arrow-trend-up me-1"></i> Non-Grant → Aided Transfer </h5>
-            <!--<small class="text-muted">Case ID: <span id="caseId"></span></small>-->
-        </div>
-        <button style="font-size:27px;" class="btn btn-sm btn-outline-danger returnApplication-close-slider">X</button>
-    </div>
-
-    <!-- Body -->
-    <div class="slide-body">
-        <div class="form-container">
-            <div id="returnHtmlForm"></div>
-
-        </div>
-
-    </div>
-
-    <!-- Footer -->
-    <div class="slide-footer text-end">
-                <button class="btn btn-secondary btn-sm returnApplication-close-slider">Close</button>
-            
-    </div>
-
-</div>
 
 
+<?php echo $this->element('recruit/district/return_model_advertisement') ?>
 
+<?php echo $this->element('recruit/district/return_advertisement') ?>
 
 <script>
 $(document).ready(function(){
@@ -2938,35 +2920,7 @@ $(document).ready(function(){
          * 
          */
         
-        $(document).on('click', '.returnApplication-open-transfer', function () {
-            const caseId = $(this).data('id');    
-             
-
-           $(document).trigger('returnApplication:openSlider', [caseId]);
-        });
-
-        // Close slider
-        $(document).on('click', '.returnApplication-close-slider', function () {
-            $(document).trigger('returnApplication:closeSlider');
-        });
-
-        // Custom event handlers for Slider 2
-        var return_app_id = 0 ;
-        $(document).on('returnApplication:openSlider', function (e, caseId) {
-            return_app_id = caseId ;
-            loadReturnTransferDetails(caseId);
-            $('#returnApplicationSlider').addClass('open').attr('aria-hidden', 'false');
-        });
-
-        $(document).on('returnApplication:closeSlider', function () {
-            $('#returnApplicationSlider').removeClass('open').attr('aria-hidden', 'true');
-        });
-
-         
-
-        
-
-        
+              
 
         submitReturnApplication =  function (){
             const form = $('#returnApplicationForm')[0];
@@ -3036,32 +2990,7 @@ $(document).ready(function(){
                 }
             });
         }
-        loadReturnTransferDetails = function(caseId){
-            $("#returnHtmlForm").html('<div class="dots-loader"><img src="https://edustaff.maharashtra.gov.in/images/logo.png" alt="Maha Logo" class="me-2"> Loading</div>');
-            $.ajax({
-                url: '',
-                type: 'GET',
-                headers: {
-                    'X-CSRF-Token': $('meta[name="csrfToken"]').attr('content') 
-                },
-                    success: function (response) {
-                        console.log("&&&&&&&&&&&&&&&&&&&&&&&&&#"+response.data.id);
-                    if(response.success){
-                        //if(response.data.id>0){
-                            ng2g = response.data;
-                            console.log("##################################################333333");
-                            console.log(response.html);
-                            $("#returnHtmlForm").html(response.html);
-                           
-                        //}                       
-                    }
-                    
-                },
-                error: function () {
-                    $("#returnHtmlForm").html('<option>Error loading data</option>');
-                }
-            });
-        }
+       
 
 
         // ------------------------------
@@ -4170,3 +4099,5 @@ $('#approvalForm').on('submit', function (e) {
 
 
 </script>
+
+<?php echo $this->element('recruit/district/script_file_district') ?>

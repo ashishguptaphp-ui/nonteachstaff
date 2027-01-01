@@ -110,6 +110,7 @@ class GeneralUtilitiesController extends AppController
             'replyToReturnApplicationSubmission',
             'getStaffonBoardingHistory',
             'rejectApplicationForm',
+            'returnAdvertForm'
         ]);
         
 
@@ -3720,6 +3721,296 @@ private function onBoardingAuditHistoryHtml(iterable $auditLogs): string
         return 'कागदपत्र उपलब्ध नाही';
     }
 
+
+    public function returnAdvertForm($app_id)
+    {
+        
+        $this->Authorization->skipAuthorization();
+          
+         $postAdvertisementId = $app_id;
+        
+        $ng2g = $this->fetchTable('PostAdvertisement')
+                     ->getAdvertisementDetails($postAdvertisementId);   
+       
+
+    $html = '<form id="returnApplicationForm" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="application_id" value="'.$app_id.'">
+                    <div class="row mb-2">
+                    <div class="col-md-3">
+                        <label for="institutionCode" class="form-label marathi-label" style="font-size:10px !important;">संस्था कोड <span class="english-label" style="font-size:10px !important;">(Institution Code)</span> &rarr; <span class="txtval">'.
+                        h($ng2g->institution_code).
+                        '</span></label>                            
+                    </div>
+                    <div class="col-md-9">                            
+                        <label for="institutionName" class="form-label marathi-label" style="font-size:10px !important;">संस्थेचे नाव <span class="english-label" style="font-size:10px !important;">(Institution Name)</span> &rarr; <span class="txtval">'.
+                        h($ng2g->institution_name).
+                        '</span></label> 
+                    </div>
+                </div>';
+                    
+
+
+              $html .= '<style>      
+
+                        .card{
+                            border:none;
+                            border-radius:12px;
+                        }
+
+
+                        table td{
+                            vertical-align:middle;
+                            font-size:10px;
+                        }
+
+                        .table thead{
+                            background:#0d6efd;
+                            color:white;
+                        }
+
+                        textarea{
+                            resize:none;
+                        }
+
+                        .required{
+                            color:red;
+                        }
+
+                        .field-name{
+                            font-weight:500;
+                        }
+                        /* Animated Checkbox */
+                        .form-check-input {
+                            width: 22px;
+                            height: 22px;
+                            cursor: pointer;
+                            border: 2px solid #6c757d;
+                            border-radius: 6px;
+                            transition: all 0.25s ease-in-out;
+                            box-shadow: 0 0 0 0 rgba(13,110,253,.3);
+                        }
+
+                        /* Hover */
+                        .form-check-input:hover {
+                            border-color: #0d6efd;
+                            transform: scale(1.08);
+                        }
+
+                        /* Checked */
+                        .form-check-input:checked {
+                            background-color: #e03647;
+                            border-color: #e03647;
+                            transform: scale(1.15);
+                            box-shadow: 0 0 0 6px rgba(25,135,84,.15);
+                        }
+
+                        /* Focus */
+                        .form-check-input:focus {
+                            border-color: #e03647;
+                            box-shadow: 0 0 0 0.25rem rgba(25,135,84,.25);
+                        }
+
+                        /* Click Animation */
+                        .form-check-input:checked {
+                            animation: checkbox-pop .25s ease;
+                        }
+
+                        @keyframes checkbox-pop {
+                            0%   { transform: scale(0.8); }
+                            50%  { transform: scale(1.3); }
+                            100% { transform: scale(1.15); }
+                        }
+                    
+                    </style>';
+
+                
+            $html .=    '<div> <div class="card shadow">';
+
+             $html .= '   <div class="card-header group-header">
+
+                        <div class="d-flex justify-content-between align-items-center">
+
+                            <div class="section-title">
+                                👤 दुरुस्तीसाठी आवश्यक बाबी निवडा व प्रत्येक बाबीसाठी शेरा नमूद करा.
+                            </div>
+
+                            <div>
+
+                              
+                            </div>
+
+                        </div>
+
+                    </div>';
+
+
+
+            $html .=    '<div class="card-body">
+                        <div class="alert alert-warning">
+                            <strong>Instructions :</strong>
+                            Tick the fields which contain incorrect or incomplete information.
+                            Mention the reason in Remarks.
+                            <hr/>
+                            <strong>सूचना :</strong>
+                            ज्या बाबींमध्ये माहिती चुकीची, अपूर्ण किंवा त्रुटीपूर्ण आहे त्या संबंधित बाबीसमोरील चेकबॉक्स (✓) निवडा.
+                            प्रत्येक निवडलेल्या बाबीसाठी "शेरा / दुरुस्तीचे कारण" या स्तंभात दुरुस्तीचे कारण नमूद करा.                            
+                        </div>
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                            <tr>
+                                <th>Select</th>
+                                <th>Field Name</th>
+                                <th> Current Value</th>
+                                <th width="60%">Remarks</th>
+                            </tr>
+                            </thead><tbody>';
+
+             
+                            
+  $documentGroups = [
+    'education' => [
+        'title' => 'शैक्षणिक दस्तऐवज',
+        'types' => ['ssc', 'hsc', 'graduate','post_graduate']
+    ],
+    'Certificate' => [
+        'title' => 'आरक्षण दस्तऐवज',
+        'types' => ['horizontalcertificate', 'castecertificate', 'validcastecertificate']
+    ],
+    'advertisement' => [
+        'title' => 'जाहिरात संबंधित दस्तऐवज',
+        'types' => ['advertisement', 'adv_approval']
+    ],
+     'Selection_Process' => [
+        'title' => 'निवड प्रक्रिया दस्तऐवज',
+        'types' => ['signature', 'marking', 'resolution', 'order']
+    ],
+     'Roster' => [
+        'title' => 'रोस्टर (Roster)',
+        'types' => ['court_roster']
+    ],
+     'Roster' => [
+        'title' => 'या प्रकरणासंदर्भात कोणताही न्यायालयीन आदेश निर्गमित झाला आहे का? ',
+        'types' => ['court_order']
+    ]
+];
+
+foreach ($documentGroups as $group) {
+
+    $groupDocuments = [];
+
+   /* foreach ($appointment->staff_onboarding_documents as $document) {
+        if (in_array($document['document_type'], $group['types'])) {
+            $groupDocuments[] = $document;
+        }
+    }
+*/
+    // If no documents in this group, skip it
+    if (empty($groupDocuments)) {
+        continue;
+    }
+
+    // Group heading
+    $html .= '
+        <tr>
+            <td class="field-name"
+                colspan="4"
+                style="color:#ffffff;background:#3498db;">
+                ' . h($group['title']) . '
+            </td>
+        </tr>
+    ';
+
+    // Documents inside group
+    foreach ($groupDocuments as $document) {
+
+        $documentType = $document['document_type'];
+
+        $imageUrl = Router::url(
+            '/' . ltrim($document['file_path'], '/'),
+            true
+        );
+
+        $html .= '
+            <tr>
+                <td>
+                    <input
+                        class="form-check-input item"
+                        type="checkbox"
+                        id="' . h($documentType) . '_doc_chk"
+                        name="' . h($documentType) . '_doc_chk"
+                        value="' . h($document['id'] ?? '') . '"
+                    >
+                </td>
+
+                <td class="field-name">
+                    ' . h($this->getfieldName($documentType)) . ' दस्तऐवज
+                </td>
+
+                <td>
+                    <a class="viewBtn"
+                       href="' . h($imageUrl) . '"
+                       target="_blank">
+                        <i class="fa fa-eye"></i> View
+                    </a>
+                </td>
+
+                <td>
+                    <textarea
+                        class="form-control"
+                        rows="1"
+                        placeholder="Reason for correction"
+                        id="' . h($documentType) . '_doc_reason"
+                        name="' . h($documentType) . '_doc_reason"
+                    ></textarea>
+                </td>
+            </tr>
+        ';
+    }
+}
+
+
+
+              $html .=    '</tbody></table>
+                         <div class="border rounded p-3 mb-2 bg-light">
+                        <div class="form-check">
+        
+                        <label class="form-check-label fw-semibold">
+                        Overall Remark
+                        </label>
+                        <textarea
+                                            class="form-control"
+                                            rows="5"
+                                            placeholder=" Overall Remark" id="overall_remark" name="overall_remark"></textarea>
+
+                        </div>
+                    </div>
+                    
+                    </div>';               
+              $html .=    '<div class="card-footer text-end">                    
+                    <button type="button" onclick="submitReturnAdvertisement()" class="btn btn-danger">
+                        Return Advertisement to Sanstha
+                    </button>
+                </div>
+                </div></div></form>';          
+            
+
+
+
+
+          $response = [
+                'success' => true,
+                'status' => 200,
+                'timestamp' => time(),
+                'data' =>[],
+                'html' => $html
+            ];
+          
+         return $this->response
+            ->withType('application/json')
+            ->withStatus(200)
+            ->withStringBody(json_encode($response));  
+
+    }
 
   }
 

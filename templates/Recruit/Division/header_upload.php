@@ -786,7 +786,7 @@
                                     required
                                 >
                                 <div class="form-text">२ MB पर्यंतच्या PDF, PNG, JPG आणि JPEG फाइल्सना परवानगी आहे.</div>
-                                <div class="invalid-feedback">२ MB पर्यंतची वैध PDF, PNG, JPG किंवा JPEG फाइल निवडा.</div>
+                                <div class="invalid-feedback">२ MB पर्यंतची वैध PNG, JPG किंवा JPEG फाइल निवडा.</div>
                             </div>
 
                             <div id="headerFileInfo" class="alert alert-light border d-none mb-3" role="status"></div>
