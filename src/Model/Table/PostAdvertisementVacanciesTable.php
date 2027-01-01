@@ -66,6 +66,7 @@ class PostAdvertisementVacanciesTable extends Table
     {
         return $this->find()
             ->select([
+                'PostAdvertisementVacancies.id',
                 'PostAdvertisementVacancies.school_udise_code',
                 'PostAdvertisementVacancies.school_name',
                 'PostAdvertisementVacancies.prefix',

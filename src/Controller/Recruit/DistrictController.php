@@ -53,6 +53,7 @@ class DistrictController extends AppController
             'editUser',
             'advertisementVacancyAjax',
             'advertisementPostApprovel',
+            'advertisementReturnPrepare',
             'advertisementRejectPrepare',
             'staffOnboardRejectPrepare',
             'addApplicationLog',
@@ -1123,6 +1124,7 @@ class DistrictController extends AppController
         $approvedLogDocuments = [];
         $signedLogDocuments = [];
         $rejectLogDocuments = [];
+        $returnLogDocuments = [];
         $applicationIds = array_map(static function ($post): int {
             return (int)$post->id;
         }, $ng2g->toArray());
@@ -1185,6 +1187,20 @@ class DistrictController extends AppController
             foreach ($rejectLogs as $rejectLog) {
                 $rejectLogDocuments[(int)$rejectLog->post_advertisement_id] ??= $rejectLog->stage_doc;
             }
+
+            $returnLogs = $logsTable->find()
+                ->select(['post_advertisement_id', 'stage_doc', 'created_at'])
+                ->where([
+                    'post_advertisement_id IN' => $applicationIds,
+                    'new_status' => 'send_back_correction',
+                    'stage_doc IS NOT' => null,
+                ])
+                ->order(['created_at' => 'DESC'])
+                ->all();
+
+            foreach ($returnLogs as $returnLog) {
+                $returnLogDocuments[(int)$returnLog->post_advertisement_id] ??= $returnLog->stage_doc;
+            }
         }
 
         //echo "<pre>";print_r($approvedLogDocuments);exit;
@@ -1198,6 +1214,7 @@ class DistrictController extends AppController
         $this->set('approvedLogDocuments', $approvedLogDocuments);
         $this->set('signedLogDocuments', $signedLogDocuments);
         $this->set('rejectLogDocuments', $rejectLogDocuments);
+        $this->set('returnLogDocuments', $returnLogDocuments);
 
     }
 
@@ -1405,7 +1422,10 @@ class DistrictController extends AppController
 
          $this->request->allowMethod(['post', 'ajax']);
         $data = $this->request->getData();
-        $postAdvertisementId = $data['post_id'];
+        $postAdvertisementId = filter_var(
+            $data['post_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
         $action = strtolower(trim($data['action'] ?? ''));
         $forwardReason = trim($data['remark'] ?? '');
        
@@ -1425,7 +1445,6 @@ class DistrictController extends AppController
         $statusMap = [
             'approve'       => 'approved',
             'reject'        => 'rejected',
-            //'correction'    => 'send_back_correction',
             //'clarification' => 'request_clarification'
         ];
 
@@ -1455,11 +1474,9 @@ class DistrictController extends AppController
         // Find advertisement
          $postAdvertisementTable = $this->fetchTable('PostAdvertisement');
 
-        $postAdvertisement = $postAdvertisementTable->find()
-            ->where([
-                'id' => $postAdvertisementId
-            ])
-            ->first();
+        $advertisementQuery = $postAdvertisementTable->find()
+            ->where(['PostAdvertisement.id' => $postAdvertisementId]);
+        $postAdvertisement = $advertisementQuery->first();
 
         // Check record exists
         if (!$postAdvertisement) {
@@ -1494,19 +1511,30 @@ class DistrictController extends AppController
             }
         }
 
-        // Persist approval only after the document has been generated.
+        // Persist the status only after any required document has been generated.
         $postAdvertisement->status = $newStatus;
 
-        // Save
-        if ($postAdvertisementTable->save($postAdvertisement)) {
+        $connection = ConnectionManager::get('default');
+        $connection->begin();
+        try {
+            if (!$postAdvertisementTable->save($postAdvertisement)) {
+                $connection->rollback();
+                return $this->response
+                    ->withType('application/json')
+                    ->withStatus(500)
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Failed to update application status',
+                        'errors' => $postAdvertisement->getErrors()
+                    ]));
+            }
 
             $messages = [
                 'approved' => 'Application Approved successfully',
-                //'send_back_correction' => 'Application sent back for correction successfully',
                 //'request_clarification' => 'Clarification requested successfully'
             ];
 
-            $this->createAdvertisementAudit(
+            if (!$this->createAdvertisementAudit(
                     $postAdvertisementId,
                     $userId,
                     $action,
@@ -1515,7 +1543,18 @@ class DistrictController extends AppController
                     $forwardReason,
                     1,
                     $stage_doc
-                );
+                )) {
+                $connection->rollback();
+                return $this->response
+                    ->withType('application/json')
+                    ->withStatus(500)
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Unable to record the application decision.'
+                    ]));
+            }
+
+            $connection->commit();
 
             return $this->response
                 ->withType('application/json')
@@ -1528,17 +1567,17 @@ class DistrictController extends AppController
                     ],
                     'message' => $messages[$newStatus]
                 ]));
+        } catch (\Throwable $exception) {
+            $connection->rollback();
+            error_log('advertisementPostApprovel failed: ' . $exception->getMessage());
+            return $this->response
+                ->withType('application/json')
+                ->withStatus(500)
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'Failed to update application status'
+                ]));
         }
-
-        // Save failed
-        return $this->response
-            ->withType('application/json')
-            ->withStatus(500)
-            ->withStringBody(json_encode([
-                'success' => false,
-                'message' => 'Failed to update application status',
-                'errors' => $postAdvertisement->getErrors()
-            ]));
         
    
 
@@ -1589,6 +1628,148 @@ class DistrictController extends AppController
                 ->withStringBody(json_encode([
                     'success' => false,
                     'message' => 'Unable to generate the rejection document.'
+                ]));
+        }
+
+        $basePath = $this->request->getAttribute('base') ?? '';
+        $pdfUrl = $this->request->scheme() . '://' . $this->request->host()
+            . $basePath . '/' . ltrim($pdfPath, '/');
+
+        return $this->response
+            ->withType('application/json')
+            ->withStringBody(json_encode([
+                'success' => true,
+                'url' => $pdfUrl,
+                'post_id' => $postAdvertisementId,
+            ]));
+    }
+
+    public function advertisementReturnPrepare()
+    {
+        $this->request->allowMethod(['post', 'ajax']);
+
+        $postAdvertisementId = filter_var(
+            $this->request->getData('post_id'),
+            FILTER_VALIDATE_INT
+        );
+        $rawReturnReason = $this->request->getData('remark');
+        $returnReason = is_string($rawReturnReason) ? trim($rawReturnReason) : '';
+
+        if (!$postAdvertisementId || $returnReason === '' || mb_strlen($returnReason) > 5000) {
+            return $this->response
+                ->withType('application/json')
+                ->withStatus(400)
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'Advertisement ID and a correction remark of 5000 characters or fewer are required.'
+                ]));
+        }
+
+        $postAdvertisement = $this->fetchTable('PostAdvertisement')->find()
+            ->innerJoin(
+                ['Sansthas' => 'sansthas'],
+                'Sansthas.code = PostAdvertisement.institution_code'
+            )
+            ->where([
+                'PostAdvertisement.id' => $postAdvertisementId,
+                'PostAdvertisement.status IN' => ['pending', 'forward_superintendent'],
+                'Sansthas.district_code' => (int)$this->dcode,
+            ])
+            ->first();
+
+        if (!$postAdvertisement) {
+            return $this->response
+                ->withType('application/json')
+                ->withStatus(409)
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'This advertisement is no longer awaiting a district decision.'
+                ]));
+        }
+
+        $submittedFields = $this->request->getData('fields');
+        if (is_string($submittedFields)) {
+            $submittedFields = json_decode($submittedFields, true);
+        }
+        if (!is_array($submittedFields) || $submittedFields === []) {
+            return $this->response
+                ->withType('application/json')
+                ->withStatus(400)
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'Select at least one advertisement field and provide its correction remark.'
+                ]));
+        }
+
+        $reviewFields = $this->fetchTable('PostAdvertisement')
+            ->getCorrectionReviewFields($postAdvertisementId);
+        $reviewFieldsByKey = [];
+        foreach ($reviewFields as $reviewField) {
+            $reviewFieldsByKey[$reviewField['key']] = $reviewField;
+        }
+
+        $selectedFields = [];
+        $selectedKeys = [];
+        foreach ($submittedFields as $submittedField) {
+            if (!is_array($submittedField)) {
+                return $this->response
+                    ->withType('application/json')
+                    ->withStatus(400)
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Invalid correction field data.'
+                    ]));
+            }
+
+            $fieldKey = $submittedField['key'] ?? null;
+            $rawFieldRemark = $submittedField['remark'] ?? null;
+            if (
+                !is_string($fieldKey)
+                || !is_string($rawFieldRemark)
+                || !isset($reviewFieldsByKey[$fieldKey])
+                || isset($selectedKeys[$fieldKey])
+            ) {
+                return $this->response
+                    ->withType('application/json')
+                    ->withStatus(400)
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Each selected field must be valid and have a correction remark of 1000 characters or fewer.'
+                    ]));
+            }
+
+            $fieldRemark = trim($rawFieldRemark);
+            if ($fieldRemark === '' || mb_strlen($fieldRemark) > 1000) {
+                return $this->response
+                    ->withType('application/json')
+                    ->withStatus(400)
+                    ->withStringBody(json_encode([
+                        'success' => false,
+                        'message' => 'Each selected field must be valid and have a correction remark of 1000 characters or fewer.'
+                    ]));
+            }
+
+            $field = $reviewFieldsByKey[$fieldKey];
+            $selectedFields[] = [
+                'label' => $field['label'],
+                'value' => $field['value'],
+                'remark' => $fieldRemark,
+            ];
+            $selectedKeys[$fieldKey] = true;
+        }
+
+        $pdfPath = $this->generateAdvertisementReturnPdf(
+            $postAdvertisementId,
+            $returnReason,
+            $selectedFields
+        );
+        if ($pdfPath === null) {
+            return $this->response
+                ->withType('application/json')
+                ->withStatus(500)
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'Unable to generate the correction return document.'
                 ]));
         }
 
@@ -1719,6 +1900,178 @@ class DistrictController extends AppController
     }
 
 
+
+private function generateAdvertisementReturnPdf(
+    int $appId,
+    string $returnReason,
+    array $reviewFields
+): ?string
+{
+    $temporaryHtmlPath = null;
+    $outputPath = null;
+
+    try {
+        $advertisement = $this->fetchTable('PostAdvertisement')->find()
+            ->where(['id' => $appId])
+            ->first();
+        if (!$advertisement) {
+            throw new \RuntimeException('Advertisement not found while generating correction document.');
+        }
+
+        $uploadDirectory = WWW_ROOT . 'uploads' . DS . 'staffonboarding' . DS . 'advreturn' . DS;
+        if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0775, true) && !is_dir($uploadDirectory)) {
+            throw new \RuntimeException('Unable to create the correction document directory.');
+        }
+
+        $fileToken = bin2hex(random_bytes(4));
+        $fileName = sprintf('advt_return_%d_%s.pdf', $appId, $fileToken);
+        $relativePath = 'uploads/staffonboarding/advreturn/' . $fileName;
+        $outputPath = $uploadDirectory . $fileName;
+        $temporaryHtmlPath = $uploadDirectory . sprintf('temp_advt_return_%d_%s.html', $appId, $fileToken);
+
+        $headerImage = $this->getActiveHeaderImageDataUri((int)$this->user_id);
+        $headerHtml = !empty($headerImage)
+            ? '<div class="header"><img src="' . h($headerImage) . '" alt=""></div>'
+            : '';
+
+        $createdAt = $advertisement->created_at ?? null;
+        $submittedDate = $createdAt instanceof \DateTimeInterface
+            ? $createdAt->format('d-m-Y')
+            : (string)$createdAt;
+
+        $vacancies = $this->fetchTable('PostAdvertisementVacancies')
+            ->getVacanciesByAdvertisement($appId);
+        $vacancyHtml = '';
+        $index = 1;
+        foreach ($vacancies as $vacancy) {
+            $vacancyHtml .= '<tr>'
+                . '<td>' . h($index) . '</td>'
+                . '<td>' . h($vacancy['school_name'] ?? '') . '</td>'
+                . '<td>' . h($vacancy['school_udise_code'] ?? '') . '</td>'
+                . '<td>' . h($vacancy['post_name'] ?? '') . '</td>'
+                . '<td>' . h($vacancy['category'] ?? '') . '</td>'
+                . '<td>' . h($vacancy['vacancy_count'] ?? '') . '</td>'
+                . '</tr>';
+            $index++;
+        }
+        if ($vacancyHtml === '') {
+            $vacancyHtml = '<tr><td colspan="6">पदांचा तपशील उपलब्ध नाही.</td></tr>';
+        }
+
+        $reviewFieldsHtml = '';
+        foreach ($reviewFields as $field) {
+            $reviewFieldsHtml .= '<tr>'
+                . '<td>✓</td>'
+                . '<td>' . h($field['label']) . '</td>'
+                . '<td>' . nl2br(h($field['value'] !== '' ? $field['value'] : 'माहिती उपलब्ध नाही')) . '</td>'
+                . '<td>' . nl2br(h($field['remark'])) . '</td>'
+                . '</tr>';
+        }
+
+        $html = '<!DOCTYPE html>
+            <html lang="mr">
+            <head>
+                <meta charset="UTF-8">
+                <style>
+                @page{size:A4 portrait;margin:12mm}
+                body{font-family:"Kokila","Arial Unicode MS","Noto Sans Devanagari","Mangal",sans-serif;font-size:24px;line-height:1.7;margin:0;padding:0;color:#111}
+                .letter-page{width:100%;box-sizing:border-box}
+                .header-wrap{text-align:center;margin:0 auto 12px auto}
+                .header-img{display:block;width:100%;height:auto;margin:0 auto 8px auto}
+                .letter-title{font-size:20px;font-weight:700;text-align:center;margin-top:6px;letter-spacing:.5px}
+                .approval-order-heading{width:100%;box-sizing:border-box;text-align:center;font-family:inherit;font-size:24px;font-weight:bold;line-height:1.5;text-indent:0;margin:10px 0 15px 0;padding:0}
+                .qrcode-img{width:300px;border:2px solid #1da5bd}
+                .meta-table{width:100%;border-collapse:collapse;margin-bottom:15px}
+                .meta-table td{vertical-align:top;padding:2px 0}
+                .text-right{text-align:right}
+                .recipient{margin:15px 0;line-height:1.6}
+                .indent{display:inline-block;margin-left:20px}
+                .subject{font-weight:bold;margin:15px 0;padding:6px 10px;background-color:#f4f4f4;border-left:3px solid #666;text-align:left;text-indent:0}
+                .reference{margin-bottom:15px}
+                .content{width:100%;box-sizing:border-box;text-align:justify;text-indent:0;margin-top:15px;line-height:1.7;overflow-wrap:break-word}
+                .content p{width:100%;box-sizing:border-box;margin:10px 0;padding:0;text-indent:30px;text-align:justify;line-height:1.7;overflow-wrap:break-word;word-wrap:break-word}
+                .content p b,.content p strong{font-family:inherit;font-size:inherit;line-height:inherit;font-weight:bold;vertical-align:baseline;overflow-wrap:break-word;word-wrap:break-word}
+                .content table{width:100%;border:1px solid green;border-collapse:collapse;table-layout:fixed;margin:15px 0;page-break-inside:auto}
+                .content th,.content td{text-indent:0;text-align:center;vertical-align:top;box-sizing:border-box;overflow-wrap:break-word;word-wrap:break-word;word-break:break-word}
+                .content th{border:1px solid green;padding:5px;font-size:13px;font-weight:bold;line-height:1.4;background-color:#f5f5f5}
+                .content td{border:1px solid #000;padding:6px 4px;font-size:13px;line-height:1.4}
+                .content tr{page-break-inside:avoid}
+                .signature-table{width:100%;margin-top:50px;border-collapse:collapse;page-break-inside:avoid}
+                .copy-section{margin-top:40px;padding-top:10px;border-top:1px dashed #aaa;font-size:13px;page-break-inside:avoid}
+                .right{float:right}
+                .signature-wrap{width:100%;margin-top:40px;clear:both}
+                .signature-block{float:right;width:260px;text-align:right;margin-top:10px;margin-bottom:10px}
+                .signature{text-align:right;margin:0}
+                .return-dsc-signature-block{width:260px;margin-left:auto;margin-top:10px;text-align:right;page-break-inside:avoid}
+                .return-dsc-signature-label{margin:0;text-align:right}
+                .return-dsc-signature-area{height:75px;width:260px;margin-left:auto}
+                .return-dsc-signature-marker{display:block;font-family:Arial,sans-serif;font-size:8px;line-height:10px;color:#fff;white-space:nowrap}
+                .copy-to{margin-top:70px;clear:both;font-weight:600}
+                .copy-to p{text-indent:0}
+                table{border-collapse:collapse;width:100%;table-layout:fixed}
+                th,td{border:1px solid #000;padding:6px 4px;vertical-align:top;text-align:center;word-wrap:break-word}
+                .content table,.content th,.content td{text-indent:0;text-align:center;vertical-align:top;box-sizing:border-box;overflow-wrap:break-word;word-wrap:break-word}
+                </style>
+            </head>
+            <body>'
+            . $headerHtml
+            .'<div class="approval-order-heading">आदेश :-</div>'
+            . '<p><strong>प्रति,</strong><br>अध्यक्ष / सचिव, संबंधित संस्था</p>'
+            . '<p><strong>विषय:</strong> जाहिरात परवानगी प्रस्तावातील त्रुटींची पूर्तता करण्यासाठी प्रस्ताव परत पाठविणेबाबत.</p>'
+            . '<p><strong>जा.क्र.:</strong> जाहिरात-दुरुस्ती/' . h($appId)
+            . '<span style="float:right"><strong>दिनांक:</strong> ' . h(date('d-m-Y')) . '</span></p>'
+            . '<p><strong>संस्थेचे नाव:</strong> ' . h($advertisement->institution_name ?? '')
+            . '<br><strong>संस्था कोड:</strong> ' . h($advertisement->institution_code ?? '')
+            . '<br><strong>अर्ज क्रमांक:</strong> ' . h($appId)
+            . '<br><strong>अर्ज दिनांक:</strong> ' . h($submittedDate) . '</p>'
+            . '<p>आपल्या संस्थेने सादर केलेल्या प्रस्तावाची तपासणी केली असता खालील पदांचा प्रस्ताव प्राप्त झाला आहे:</p>'
+            . '<table><thead><tr><th>अ.क्र.</th><th>शाळेचे नाव</th><th>UDISE</th><th>पद</th><th>प्रवर्ग</th><th>पदसंख्या</th></tr></thead>'
+            . '<tbody>' . $vacancyHtml . '</tbody></table>'
+            . '<p><strong>दुरुस्तीकरिता निवडलेली माहिती:</strong></p>'
+            . '<table class="review-table"><colgroup><col style="width:7%"><col style="width:25%"><col style="width:28%"><col style="width:40%"></colgroup>'
+            . '<thead><tr><th>Select</th><th>Field Name</th><th>Current Value</th><th>Remarks</th></tr></thead>'
+            . '<tbody>' . $reviewFieldsHtml . '</tbody></table>'
+            . '<p><strong>त्रुटी / दुरुस्तीचा शेरा:</strong></p>'
+            . '<div class="reason">' . nl2br(h($returnReason)) . '</div>'
+            . '<p>वरील त्रुटींची पूर्तता करून आवश्यक दुरुस्तीसह प्रस्ताव पुन्हा सादर करावा.</p>'
+            . '<div class="return-dsc-signature-block" id="return-dsc-signature-position"><p class="return-dsc-signature-label">स्वाक्षरी/-</p>'
+            . '<span class="return-dsc-signature-marker">DSC_RETURN_POSITION_2027</span>'
+            . '<div class="return-dsc-signature-area"></div></div>'
+            . '</body></html>';
+
+        if (file_put_contents($temporaryHtmlPath, $html) === false) {
+            throw new \RuntimeException('Unable to write correction document HTML.');
+        }
+
+        $wkhtmltopdfBinary = $this->findWkhtmltopdfBinary();
+        if ($wkhtmltopdfBinary === null) {
+            throw new \RuntimeException('wkhtmltopdf is not installed or not available in PATH.');
+        }
+
+        $command = sprintf(
+            '%s --enable-local-file-access --encoding UTF-8 --page-size A4 %s %s',
+            escapeshellarg($wkhtmltopdfBinary),
+            escapeshellarg($temporaryHtmlPath),
+            escapeshellarg($outputPath)
+        );
+        exec($command . ' 2>&1', $output, $statusCode);
+        if ($statusCode !== 0 || !is_file($outputPath)) {
+            throw new \RuntimeException('Correction PDF generation failed: ' . implode("\n", $output));
+        }
+
+        unlink($temporaryHtmlPath);
+        return $relativePath;
+    } catch (\Throwable $exception) {
+        if ($temporaryHtmlPath !== null && is_file($temporaryHtmlPath)) {
+            unlink($temporaryHtmlPath);
+        }
+        if ($outputPath !== null && is_file($outputPath)) {
+            unlink($outputPath);
+        }
+        error_log('generateAdvertisementReturnPdf failed: ' . $exception->getMessage());
+        return null;
+    }
+}
 
 private function generateAdvertisementRejectPdf($appId, $rejectReason): ?string
     {
@@ -5493,7 +5846,7 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
         $statusMap = [
             'approve'       => 'approved',
             'reject'        => 'rejected',
-            //'correction'    => 'send_back_correction',
+            'correction'    => 'send_back_correction',
             //'clarification' => 'request_clarification'
         ];
 
@@ -5513,11 +5866,17 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
         // Find advertisement
          $postAdvertisementTable = $this->fetchTable('PostAdvertisement');
 
-        $postAdvertisement = $postAdvertisementTable->find()
-            ->where([
-                'id' => $postAdvertisementId
-            ])
-            ->first();
+        $advertisementQuery = $postAdvertisementTable->find()
+            ->where(['PostAdvertisement.id' => $postAdvertisementId]);
+        if ($action === 'correction') {
+            $advertisementQuery
+                ->innerJoin(
+                    ['Sansthas' => 'sansthas'],
+                    'Sansthas.code = PostAdvertisement.institution_code'
+                )
+                ->where(['Sansthas.district_code' => (int)$this->dcode]);
+        }
+        $postAdvertisement = $advertisementQuery->first();
 
         // Check record exists
         if (!$postAdvertisement) {
@@ -5540,6 +5899,19 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
                 ]));
         }
 
+        if (
+            $action === 'correction'
+            && !in_array($postAdvertisement->status, ['pending', 'forward_superintendent'], true)
+        ) {
+            return $this->response
+                ->withType('application/json')
+                ->withStatus(409)
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'This advertisement is no longer awaiting a district decision.'
+                ]));
+        }
+
         if ($action === 'reject' && $rejectReason === '') {
             return $this->response
                 ->withType('application/json')
@@ -5550,8 +5922,21 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
                 ]));
         }
 
+        if (
+            $action === 'correction'
+            && ($forwardReason === '' || mb_strlen($forwardReason) > 5000)
+        ) {
+            return $this->response
+                ->withType('application/json')
+                ->withStatus(400)
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'Correction remark is required.'
+                ]));
+        }
+
         $signedPdfPath = null;
-        if (in_array($action, ['approve', 'reject'], true)) {
+        if (in_array($action, ['approve', 'reject', 'correction'], true)) {
             if (!is_string($signed_pdf_data) || trim($signed_pdf_data) === '') {
                 return $this->response
                     ->withType('application/json')
@@ -5582,7 +5967,11 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
                     ]));
             }
 
-            $documentDirectory = $action === 'reject' ? 'advtreject' : 'advtapprove';
+            $documentDirectory = [
+                'approve' => 'advtapprove',
+                'reject' => 'advtreject',
+                'correction' => 'advreturn',
+            ][$action];
             $signedPdfDirectory = WWW_ROOT . 'uploads' . DS . 'staffonboarding' . DS . $documentDirectory . DS;
             if (!is_dir($signedPdfDirectory) && !mkdir($signedPdfDirectory, 0775, true) && !is_dir($signedPdfDirectory)) {
                 return $this->response
@@ -5594,9 +5983,11 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
                     ]));
             }
 
-            $signedPdfFileName = $action === 'reject'
-                ? sprintf('advt_reject_sign_%d_%s.pdf', $postAdvertisementId, bin2hex(random_bytes(4)))
-                : 'advt_order_sign_' . $postAdvertisementId . '.pdf';
+            $signedPdfFileName = [
+                'approve' => sprintf('advt_order_sign_%d.pdf', $postAdvertisementId),
+                'reject' => sprintf('advt_reject_sign_%d_%s.pdf', $postAdvertisementId, bin2hex(random_bytes(4))),
+                'correction' => sprintf('advt_return_sign_%d_%s.pdf', $postAdvertisementId, bin2hex(random_bytes(4))),
+            ][$action];
             $signedPdfPath = 'uploads/staffonboarding/' . $documentDirectory . '/' . $signedPdfFileName;
             $bytesWritten = file_put_contents($signedPdfDirectory . $signedPdfFileName, $pdfBytes, LOCK_EX);
             if ($bytesWritten !== strlen($pdfBytes)) {
@@ -5620,6 +6011,9 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
         $postAdvertisement->status = $newStatus;
         if ($action === 'reject') {
             $postAdvertisement->reject_reason = $rejectReason;
+        }
+        if ($action === 'correction') {
+            $postAdvertisement->remark = $forwardReason;
         }
 
         $auditRemarks = $action === 'reject' ? $rejectReason : $forwardReason;
@@ -5656,7 +6050,7 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
                 }
             });
         } catch (\Throwable $exception) {
-            if ($action === 'reject' && $signedPdfPath !== null) {
+            if ($signedPdfPath !== null) {
                 $signedPdfAbsolutePath = WWW_ROOT . str_replace('/', DS, $signedPdfPath);
                 if (is_file($signedPdfAbsolutePath)) {
                     unlink($signedPdfAbsolutePath);
@@ -5676,6 +6070,7 @@ $postAdvertisementVacancy = $postAdvertisementVacanciesTable->find()
         $messages = [
             'approved' => 'Application Approved successfully',
             'rejected' => 'Application Rejected successfully',
+            'send_back_correction' => 'Application sent back for correction successfully',
         ];
 
         return $this->response

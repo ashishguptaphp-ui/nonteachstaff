@@ -150,7 +150,7 @@ class GeneralUtilitiesController extends AppController
         $postAdvertisementId = $data['post_id'];
         
         $ng2g = $this->fetchTable('PostAdvertisement')
-                     ->getAdvertisementDetails($postAdvertisementId);   
+                     ->getAdvertisementDetails($postAdvertisementId);
         
        $approvalLetterUrl = null;
        if ($ng2g && !empty($ng2g->approval_letter)) {
@@ -3727,14 +3727,35 @@ private function onBoardingAuditHistoryHtml(iterable $auditLogs): string
         
         $this->Authorization->skipAuthorization();
           
-         $postAdvertisementId = $app_id;
-        
-        $ng2g = $this->fetchTable('PostAdvertisement')
-                     ->getAdvertisementDetails($postAdvertisementId);   
+        $postAdvertisementId = filter_var($app_id, FILTER_VALIDATE_INT);
+        if (!$postAdvertisementId) {
+            return $this->response
+                ->withType('application/json')
+                ->withStatus(400)
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'Invalid advertisement ID.'
+                ]));
+        }
+
+        $postAdvertisementTable = $this->fetchTable('PostAdvertisement');
+        $ng2g = $postAdvertisementTable
+            ->getAdvertisementDetails($postAdvertisementId);
+        if (!$ng2g) {
+            return $this->response
+                ->withType('application/json')
+                ->withStatus(404)
+                ->withStringBody(json_encode([
+                    'success' => false,
+                    'message' => 'Advertisement not found.'
+                ]));
+        }
+        $correctionFields = $postAdvertisementTable
+            ->getCorrectionReviewFields($postAdvertisementId);
        
 
     $html = '<form id="returnApplicationForm" method="post" enctype="multipart/form-data">
-                    <input type="hidden" name="application_id" value="'.$app_id.'">
+                    <input type="hidden" name="application_id" value="' . h($postAdvertisementId) . '">
                     <div class="row mb-2">
                     <div class="col-md-3">
                         <label for="institutionCode" class="form-label marathi-label" style="font-size:10px !important;">संस्था कोड <span class="english-label" style="font-size:10px !important;">(Institution Code)</span> &rarr; <span class="txtval">'.
@@ -3867,106 +3888,52 @@ private function onBoardingAuditHistoryHtml(iterable $auditLogs): string
 
              
                             
-  $documentGroups = [
-    'education' => [
-        'title' => 'शैक्षणिक दस्तऐवज',
-        'types' => ['ssc', 'hsc', 'graduate','post_graduate']
-    ],
-    'Certificate' => [
-        'title' => 'आरक्षण दस्तऐवज',
-        'types' => ['horizontalcertificate', 'castecertificate', 'validcastecertificate']
-    ],
-    'advertisement' => [
-        'title' => 'जाहिरात संबंधित दस्तऐवज',
-        'types' => ['advertisement', 'adv_approval']
-    ],
-     'Selection_Process' => [
-        'title' => 'निवड प्रक्रिया दस्तऐवज',
-        'types' => ['signature', 'marking', 'resolution', 'order']
-    ],
-     'Roster' => [
-        'title' => 'रोस्टर (Roster)',
-        'types' => ['court_roster']
-    ],
-     'Roster' => [
-        'title' => 'या प्रकरणासंदर्भात कोणताही न्यायालयीन आदेश निर्गमित झाला आहे का? ',
-        'types' => ['court_order']
-    ]
-];
+            $storage = null;
+            foreach ($correctionFields as $field) {
+                $fieldKey = (string)$field['key'];
+                $fieldId = 'return_field_' . bin2hex($fieldKey);
+                $currentValue = trim((string)$field['value']);
 
-foreach ($documentGroups as $group) {
+                if ($field['is_file']) {
+                    if (!empty($field['storage_key'])) {
+                        $storage ??= new EsdlStorageService();
+                        $documentUrl = $storage->signedUrl($field['storage_key']);
+                        $currentValueHtml = '<a href="' . h($documentUrl)
+                            . '" target="_blank" rel="noopener">कागदपत्र पहा</a>';
+                    } else {
+                        $currentValueHtml = h($currentValue);
+                    }
+                } else {
+                    $currentValueHtml = $currentValue !== ''
+                        ? nl2br(h($currentValue))
+                        : 'माहिती उपलब्ध नाही';
+                }
 
-    $groupDocuments = [];
-
-   /* foreach ($appointment->staff_onboarding_documents as $document) {
-        if (in_array($document['document_type'], $group['types'])) {
-            $groupDocuments[] = $document;
-        }
-    }
-*/
-    // If no documents in this group, skip it
-    if (empty($groupDocuments)) {
-        continue;
-    }
-
-    // Group heading
-    $html .= '
-        <tr>
-            <td class="field-name"
-                colspan="4"
-                style="color:#ffffff;background:#3498db;">
-                ' . h($group['title']) . '
-            </td>
-        </tr>
-    ';
-
-    // Documents inside group
-    foreach ($groupDocuments as $document) {
-
-        $documentType = $document['document_type'];
-
-        $imageUrl = Router::url(
-            '/' . ltrim($document['file_path'], '/'),
-            true
-        );
-
-        $html .= '
-            <tr>
-                <td>
-                    <input
-                        class="form-check-input item"
-                        type="checkbox"
-                        id="' . h($documentType) . '_doc_chk"
-                        name="' . h($documentType) . '_doc_chk"
-                        value="' . h($document['id'] ?? '') . '"
-                    >
-                </td>
-
-                <td class="field-name">
-                    ' . h($this->getfieldName($documentType)) . ' दस्तऐवज
-                </td>
-
-                <td>
-                    <a class="viewBtn"
-                       href="' . h($imageUrl) . '"
-                       target="_blank">
-                        <i class="fa fa-eye"></i> View
-                    </a>
-                </td>
-
-                <td>
-                    <textarea
-                        class="form-control"
-                        rows="1"
-                        placeholder="Reason for correction"
-                        id="' . h($documentType) . '_doc_reason"
-                        name="' . h($documentType) . '_doc_reason"
-                    ></textarea>
-                </td>
-            </tr>
-        ';
-    }
-}
+                $html .= '<tr>
+                    <td>
+                        <input
+                            class="form-check-input return-advertisement-field"
+                            type="checkbox"
+                            id="' . h($fieldId) . '"
+                            name="return_fields[]"
+                            value="' . h($fieldKey) . '"
+                        >
+                    </td>
+                    <td class="field-name">
+                        <label for="' . h($fieldId) . '">' . h($field['label']) . '</label>
+                    </td>
+                    <td>' . $currentValueHtml . '</td>
+                    <td>
+                        <textarea
+                            class="form-control return-advertisement-remark"
+                            rows="1"
+                            data-field-key="' . h($fieldKey) . '"
+                            placeholder="Reason for correction"
+                            maxlength="1000"
+                        ></textarea>
+                    </td>
+                </tr>';
+            }
 
 
 
@@ -3980,7 +3947,7 @@ foreach ($documentGroups as $group) {
                         <textarea
                                             class="form-control"
                                             rows="5"
-                                            placeholder=" Overall Remark" id="overall_remark" name="overall_remark"></textarea>
+                                            placeholder=" Overall Remark" id="overall_remark" name="overall_remark" maxlength="5000"></textarea>
 
                         </div>
                     </div>

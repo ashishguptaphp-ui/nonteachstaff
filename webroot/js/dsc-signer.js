@@ -643,7 +643,7 @@ var dscSigner = (function($) {
 		var StampingObject = new Object();
 
 		// Use dynamically calculated PDF marker position for approval.
-		if ( window.activeAdvertisementDscFlow === 'approve' || window.activeAdvertisementDscFlow === 'reject' || window.activeStaffOnboardingDscFlow === 'approve' || window.activeStaffOnboardingDscFlow === 'reject' || window.activeStaffOnboardingDscFlow === 'return' ){
+		if ( window.activeAdvertisementDscFlow === 'approve' || window.activeAdvertisementDscFlow === 'reject' || window.activeAdvertisementDscFlow === 'return' || window.activeStaffOnboardingDscFlow === 'approve' || window.activeStaffOnboardingDscFlow === 'reject' || window.activeStaffOnboardingDscFlow === 'return' ){
 
 			if (!position ||
 				!Number.isFinite(Number(position.stampingX)) ||
